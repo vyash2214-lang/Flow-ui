@@ -1,0 +1,940 @@
+
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { createClient } from "../../../../lib/supabase";
+
+interface Customer {
+  id: string;
+  name: string;
+  email: string | null;
+  country: string | null;
+  created_at: string;
+}
+
+interface Order {
+  id: string;
+  customer_id: string;
+  order_number: number | string | null;
+  order_date: string;
+  status: string;
+}
+
+interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string | null;
+  product_name: string;
+  quantity: number;
+  unit_price: number | string;
+}
+
+interface CustomerInsight extends Customer {
+  orderCount: number;
+  lifetimeValue: number;
+  lastPurchase: string | null;
+  averageOrderValue: number;
+}
+
+type Segment =
+  | "all"
+  | "repeat"
+  | "one-time"
+  | "never"
+  | "inactive"
+  | "high-value";
+
+const supabase = createClient();
+
+const formatINR = (amount: number) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+const formatDate = (date: string | null) => {
+  if (!date) return "Never";
+
+  return new Date(date).toLocaleDateString("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const panel =
+  "rounded-2xl border border-[#26364D] bg-[#111C2E]";
+
+const inputStyle =
+  "w-full rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-2.5 text-sm text-[#E8EEF7] outline-none placeholder:text-[#64748B] transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+
+export default function CustomerInsightsPage() {
+  const [customers, setCustomers] = useState<CustomerInsight[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [segment, setSegment] = useState<Segment>("all");
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    loadInsights();
+  }, []);
+
+  async function loadInsights() {
+    setLoading(true);
+    setError("");
+
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        setError("Please sign in to view customer insights.");
+        return;
+      }
+
+      const [customerResult, orderResult, itemResult] =
+        await Promise.all([
+          supabase
+            .from("customers")
+            .select("id, name, email, country, created_at")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false }),
+
+          supabase
+            .from("orders")
+            .select("id, customer_id, order_number, order_date, status")
+            .eq("user_id", user.id)
+            .order("order_date", { ascending: false }),
+
+          supabase
+            .from("order_items")
+            .select(
+              "id, order_id, product_id, product_name, quantity, unit_price"
+            )
+            .eq("user_id", user.id),
+        ]);
+
+      if (customerResult.error) throw customerResult.error;
+      if (orderResult.error) throw orderResult.error;
+      if (itemResult.error) throw itemResult.error;
+
+      const allCustomers = (customerResult.data || []) as Customer[];
+      const allOrders = (orderResult.data || []) as Order[];
+      const allItems = (itemResult.data || []) as OrderItem[];
+
+      const validOrders = allOrders.filter(
+        (order) => order.status.toLowerCase() !== "cancelled"
+      );
+
+      const orderIds = new Set(validOrders.map((order) => order.id));
+      const orderTotals = new Map<string, number>();
+
+      allItems.forEach((item) => {
+        if (!orderIds.has(item.order_id)) return;
+
+        const lineTotal =
+          Number(item.quantity || 0) * Number(item.unit_price || 0);
+
+        orderTotals.set(
+          item.order_id,
+          (orderTotals.get(item.order_id) || 0) + lineTotal
+        );
+      });
+
+      const insights: CustomerInsight[] = allCustomers.map((customer) => {
+        const customerOrders = validOrders.filter(
+          (order) => order.customer_id === customer.id
+        );
+
+        const lifetimeValue = customerOrders.reduce(
+          (total, order) => total + (orderTotals.get(order.id) || 0),
+          0
+        );
+
+        return {
+          ...customer,
+          orderCount: customerOrders.length,
+          lifetimeValue,
+          lastPurchase: customerOrders[0]?.order_date || null,
+          averageOrderValue:
+            customerOrders.length > 0
+              ? lifetimeValue / customerOrders.length
+              : 0,
+        };
+      });
+
+      setCustomers(insights);
+    } catch (err) {
+      console.error("Customer insights error:", err);
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load customer insights."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const highValueIds = useMemo(() => {
+    const buyers = customers
+      .filter((customer) => customer.orderCount > 0)
+      .sort((a, b) => b.lifetimeValue - a.lifetimeValue);
+
+    if (buyers.length === 0) return new Set<string>();
+
+    const count = Math.max(1, Math.ceil(buyers.length * 0.2));
+
+    return new Set(
+      buyers.slice(0, count).map((customer) => customer.id)
+    );
+  }, [customers]);
+
+  const isInactive = (customer: CustomerInsight) => {
+    if (!customer.lastPurchase) return false;
+
+    const daysSincePurchase =
+      (Date.now() - new Date(customer.lastPurchase).getTime()) /
+      (1000 * 60 * 60 * 24);
+
+    return daysSincePurchase >= 90;
+  };
+
+  const filteredCustomers = useMemo(() => {
+    return customers.filter((customer) => {
+      const query = search.toLowerCase();
+
+      const matchesSearch =
+        customer.name.toLowerCase().includes(query) ||
+        (customer.email || "").toLowerCase().includes(query);
+
+      if (!matchesSearch) return false;
+
+      switch (segment) {
+        case "repeat":
+          return customer.orderCount >= 2;
+        case "one-time":
+          return customer.orderCount === 1;
+        case "never":
+          return customer.orderCount === 0;
+        case "inactive":
+          return isInactive(customer);
+        case "high-value":
+          return highValueIds.has(customer.id);
+        default:
+          return true;
+      }
+    });
+  }, [customers, search, segment, highValueIds]);
+
+  const stats = useMemo(() => {
+    const buyers = customers.filter((customer) => customer.orderCount > 0);
+
+    return {
+      total: customers.length,
+      repeat: customers.filter((customer) => customer.orderCount >= 2)
+        .length,
+      oneTime: customers.filter((customer) => customer.orderCount === 1)
+        .length,
+      never: customers.filter((customer) => customer.orderCount === 0)
+        .length,
+      inactive: customers.filter(isInactive).length,
+      revenue: customers.reduce(
+        (sum, customer) => sum + customer.lifetimeValue,
+        0
+      ),
+      averageSpend:
+        buyers.length > 0
+          ? buyers.reduce(
+              (sum, customer) => sum + customer.lifetimeValue,
+              0
+            ) / buyers.length
+          : 0,
+    };
+  }, [customers]);
+
+  const segments: {
+    id: Segment;
+    label: string;
+    count: number;
+    description: string;
+    accent: string;
+    selected: string;
+  }[] = [
+    {
+      id: "all",
+      label: "All customers",
+      count: stats.total,
+      description: "Entire customer base",
+      accent: "text-blue-400",
+      selected: "border-blue-500/50 bg-blue-500/[0.08]",
+    },
+    {
+      id: "repeat",
+      label: "Repeat buyers",
+      count: stats.repeat,
+      description: "2 or more orders",
+      accent: "text-emerald-400",
+      selected: "border-emerald-500/40 bg-emerald-500/[0.07]",
+    },
+    {
+      id: "one-time",
+      label: "One-time buyers",
+      count: stats.oneTime,
+      description: "Exactly one order",
+      accent: "text-blue-400",
+      selected: "border-blue-500/50 bg-blue-500/[0.08]",
+    },
+    {
+      id: "never",
+      label: "Never purchased",
+      count: stats.never,
+      description: "No orders yet",
+      accent: "text-slate-300",
+      selected: "border-slate-500/50 bg-slate-500/[0.08]",
+    },
+    {
+      id: "inactive",
+      label: "Inactive 90+ days",
+      count: stats.inactive,
+      description: "No recent purchases",
+      accent: "text-amber-400",
+      selected: "border-amber-500/40 bg-amber-500/[0.07]",
+    },
+    {
+      id: "high-value",
+      label: "Top 20% by spend",
+      count: highValueIds.size,
+      description: "Highest lifetime spend",
+      accent: "text-purple-400",
+      selected: "border-purple-500/40 bg-purple-500/[0.07]",
+    },
+  ];
+
+  function getCustomerSegment(customer: CustomerInsight) {
+    if (highValueIds.has(customer.id)) {
+      return {
+        label: "High value",
+        color: "text-purple-300",
+        background: "bg-purple-500/10 border-purple-500/20",
+        dot: "bg-purple-400",
+      };
+    }
+
+    if (isInactive(customer)) {
+      return {
+        label: "Inactive",
+        color: "text-amber-300",
+        background: "bg-amber-500/10 border-amber-500/20",
+        dot: "bg-amber-400",
+      };
+    }
+
+    if (customer.orderCount >= 2) {
+      return {
+        label: "Repeat buyer",
+        color: "text-emerald-300",
+        background: "bg-emerald-500/10 border-emerald-500/20",
+        dot: "bg-emerald-400",
+      };
+    }
+
+    if (customer.orderCount === 1) {
+      return {
+        label: "One-time buyer",
+        color: "text-blue-300",
+        background: "bg-blue-500/10 border-blue-500/20",
+        dot: "bg-blue-400",
+      };
+    }
+
+    return {
+      label: "No purchases",
+      color: "text-slate-300",
+      background: "bg-slate-500/10 border-slate-500/20",
+      dot: "bg-slate-400",
+    };
+  }
+
+  function exportCustomers() {
+    if (filteredCustomers.length === 0) return;
+
+    const headers = [
+      "Customer Name",
+      "Email",
+      "Country",
+      "Total Orders",
+      "Lifetime Value",
+      "Average Order Value",
+      "Last Purchase",
+      "Segment",
+    ];
+
+    const rows = filteredCustomers.map((customer) => {
+      const customerSegment = getCustomerSegment(customer);
+
+      return [
+        customer.name,
+        customer.email || "",
+        customer.country || "",
+        customer.orderCount,
+        customer.lifetimeValue.toFixed(2),
+        customer.averageOrderValue.toFixed(2),
+        customer.lastPurchase || "",
+        customerSegment.label,
+      ];
+    });
+
+    const escapeCSV = (value: string | number) =>
+      `"${String(value).replace(/"/g, '""')}"`;
+
+    const csv = [headers, ...rows]
+      .map((row) => row.map(escapeCSV).join(","))
+      .join("\n");
+
+    const blob = new Blob(["\uFEFF" + csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "flow-customer-insights.csv";
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    URL.revokeObjectURL(url);
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#0B1220] p-6 text-[#E8EEF7] md:p-8">
+        <div className="mx-auto max-w-7xl space-y-6">
+          <div className="h-7 w-48 animate-pulse rounded-lg bg-[#17243A]" />
+          <div className="h-12 w-72 max-w-full animate-pulse rounded-lg bg-[#17243A]" />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {[1, 2, 3, 4].map((item) => (
+              <div
+                key={item}
+                className="h-32 animate-pulse rounded-2xl border border-[#26364D] bg-[#111C2E]"
+              />
+            ))}
+          </div>
+          <p className="text-sm text-[#94A3B8]">
+            Loading customer insights...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-7">
+
+        {/* Header */}
+        <div className="flex flex-wrap items-start justify-between gap-5">
+          <div>
+            <div className="mb-3 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-blue-400" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">
+                Customer management
+              </span>
+            </div>
+
+            <h1 className="text-2xl font-semibold tracking-tight text-[#E8EEF7] sm:text-3xl">
+              Customer insights
+            </h1>
+
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[#94A3B8]">
+              Understand purchasing patterns, identify valuable customers,
+              and discover opportunities to improve retention.
+            </p>
+          </div>
+
+          <button
+            onClick={loadInsights}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/50 hover:bg-[#17243A] hover:text-white"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              className="h-4 w-4"
+              stroke="currentColor"
+              strokeWidth="1.8"
+            >
+              <path
+                d="M20 7v5h-5M4 17v-5h5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Refresh data
+          </button>
+        </div>
+
+        {error && (
+          <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4 text-sm text-red-300">
+            <span className="mt-0.5">!</span>
+            <p>{error}</p>
+          </div>
+        )}
+
+        {/* KPI cards */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            label="Total customers"
+            value={stats.total.toLocaleString("en-IN")}
+            detail="Registered customer accounts"
+            accent="blue"
+            icon="users"
+          />
+
+          <MetricCard
+            label="Lifetime revenue"
+            value={formatINR(stats.revenue)}
+            detail="Excludes cancelled orders"
+            accent="purple"
+            icon="revenue"
+          />
+
+          <MetricCard
+            label="Repeat customers"
+            value={stats.repeat.toLocaleString("en-IN")}
+            detail="Customers with 2+ orders"
+            accent="green"
+            icon="repeat"
+          />
+
+          <MetricCard
+            label="Average customer spend"
+            value={formatINR(stats.averageSpend)}
+            detail="Among customers with purchases"
+            accent="amber"
+            icon="spend"
+          />
+        </div>
+
+        {/* Customer segments */}
+        <section className={`${panel} p-5 sm:p-6`}>
+          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-[#E8EEF7]">
+                Customer segments
+              </h2>
+              <p className="mt-1 text-sm text-[#94A3B8]">
+                Explore your customer base by purchasing behaviour.
+              </p>
+            </div>
+
+            <span className="rounded-lg border border-[#26364D] bg-[#0B1220] px-3 py-1.5 text-xs text-[#94A3B8]">
+              {customers.length.toLocaleString("en-IN")} customers
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            {segments.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setSegment(item.id)}
+                aria-pressed={segment === item.id}
+                className={`rounded-xl border p-4 text-left transition duration-200 ${
+                  segment === item.id
+                    ? item.selected
+                    : "border-[#26364D] bg-[#0B1220] hover:border-[#3B82F6]/40 hover:bg-[#17243A]"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-2xl font-semibold tracking-tight ${
+                      segment === item.id ? item.accent : "text-[#E8EEF7]"
+                    }`}
+                  >
+                    {item.count.toLocaleString("en-IN")}
+                  </span>
+
+                  {segment === item.id && (
+                    <span className="h-2 w-2 rounded-full bg-blue-400" />
+                  )}
+                </div>
+
+                <p className="mt-3 text-xs font-medium text-[#DCE5F1]">
+                  {item.label}
+                </p>
+
+                <p className="mt-1 text-[11px] text-[#94A3B8]">
+                  {item.description}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Customer table */}
+        <section className={`${panel} overflow-hidden`}>
+          <div className="flex flex-col gap-4 border-b border-[#26364D] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div>
+              <h2 className="text-base font-semibold text-[#E8EEF7]">
+                Customer breakdown
+              </h2>
+
+              <p className="mt-1 text-sm text-[#94A3B8]">
+                Showing{" "}
+                <span className="font-medium text-[#E8EEF7]">
+                  {filteredCustomers.length.toLocaleString("en-IN")}
+                </span>{" "}
+                of{" "}
+                <span className="font-medium text-[#E8EEF7]">
+                  {customers.length.toLocaleString("en-IN")}
+                </span>{" "}
+                customers
+              </p>
+            </div>
+
+            <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-64">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]"
+                >
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m16 16 4 4" strokeLinecap="round" />
+                </svg>
+
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search customers..."
+                  className={`${inputStyle} py-2.5 pl-10`}
+                />
+              </div>
+
+              <button
+                onClick={exportCustomers}
+                disabled={filteredCustomers.length === 0}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  className="h-4 w-4"
+                >
+                  <path
+                    d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#26364D] bg-[#0D1829]">
+                  {[
+                    "Customer",
+                    "Orders",
+                    "Lifetime value",
+                    "Average order",
+                    "Last purchase",
+                    "Segment",
+                  ].map((heading) => (
+                    <th
+                      key={heading}
+                      className="px-5 py-4 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]"
+                    >
+                      {heading}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-[#26364D]">
+                {filteredCustomers.map((customer) => {
+                  const customerSegment = getCustomerSegment(customer);
+
+                  return (
+                    <tr
+                      key={customer.id}
+                      className="transition-colors hover:bg-[#17243A]/60"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-500/20 bg-blue-500/10 text-sm font-semibold text-blue-300">
+                            {customer.name.charAt(0).toUpperCase()}
+                          </div>
+
+                          <div className="min-w-0">
+                            <Link
+                              href={`/customers/${customer.id}`}
+                              className="font-medium text-[#E8EEF7] transition hover:text-blue-400"
+                            >
+                              {customer.name}
+                            </Link>
+
+                            <p className="mt-1 max-w-[220px] truncate text-xs text-[#94A3B8]">
+                              {customer.email || "No email"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span className="inline-flex min-w-8 items-center justify-center rounded-lg border border-[#26364D] bg-[#0B1220] px-2 py-1 text-xs font-medium text-[#DCE5F1]">
+                          {customer.orderCount}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4 font-semibold tabular-nums text-[#E8EEF7]">
+                        {formatINR(customer.lifetimeValue)}
+                      </td>
+
+                      <td className="px-5 py-4 tabular-nums text-[#A8B4C7]">
+                        {formatINR(customer.averageOrderValue)}
+                      </td>
+
+                      <td className="px-5 py-4 text-[#A8B4C7]">
+                        {formatDate(customer.lastPurchase)}
+                      </td>
+
+                      <td className="px-5 py-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium ${customerSegment.background} ${customerSegment.color}`}
+                        >
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full ${customerSegment.dot}`}
+                          />
+                          {customerSegment.label}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+
+                {filteredCustomers.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="px-5 py-16 text-center">
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#26364D] bg-[#0B1220] text-[#94A3B8]">
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          className="h-5 w-5"
+                        >
+                          <circle cx="11" cy="11" r="7" />
+                          <path d="m16 16 4 4" strokeLinecap="round" />
+                        </svg>
+                      </div>
+
+                      <p className="mt-3 text-sm font-medium text-[#DCE5F1]">
+                        No customers found
+                      </p>
+
+                      <p className="mt-1 text-xs text-[#94A3B8]">
+                        Try another search term or select a different segment.
+                      </p>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#26364D] bg-[#0D1829]/70 px-5 py-3.5">
+            <p className="text-xs text-[#94A3B8]">
+              Customer purchase analytics
+            </p>
+
+            <p className="text-xs text-[#94A3B8]">
+              {filteredCustomers.length.toLocaleString("en-IN")} records
+            </p>
+          </div>
+        </section>
+
+        {/* Bottom navigation */}
+        <div className="flex flex-wrap items-center gap-3">
+          <Link
+            href="/customers"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/40 hover:bg-[#17243A]"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-4 w-4"
+            >
+              <path
+                d="m15 18-6-6 6-6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            Back to customers
+          </Link>
+
+          <Link
+            href="/reports"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB]"
+          >
+            View reports
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              className="h-4 w-4"
+            >
+              <path
+                d="M5 12h14m-6-6 6 6-6 6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MetricCard({
+  label,
+  value,
+  detail,
+  accent,
+  icon,
+}: {
+  label: string;
+  value: string;
+  detail: string;
+  accent: "blue" | "purple" | "green" | "amber";
+  icon: "users" | "revenue" | "repeat" | "spend";
+}) {
+  const accents = {
+    blue: {
+      icon: "border-blue-500/20 bg-blue-500/10 text-blue-400",
+      value: "text-blue-300",
+      line: "bg-blue-500",
+    },
+    purple: {
+      icon: "border-purple-500/20 bg-purple-500/10 text-purple-400",
+      value: "text-purple-300",
+      line: "bg-purple-500",
+    },
+    green: {
+      icon: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+      value: "text-emerald-300",
+      line: "bg-emerald-500",
+    },
+    amber: {
+      icon: "border-amber-500/20 bg-amber-500/10 text-amber-400",
+      value: "text-amber-300",
+      line: "bg-amber-500",
+    },
+  };
+
+  const paths = {
+    users: (
+      <>
+        <path
+          d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+          strokeLinecap="round"
+        />
+        <circle cx="9" cy="7" r="4" />
+        <path
+          d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"
+          strokeLinecap="round"
+        />
+      </>
+    ),
+    revenue: (
+      <path
+        d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    ),
+    repeat: (
+      <>
+        <path
+          d="M20 7v5h-5M4 17v-5h5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </>
+    ),
+    spend: (
+      <>
+        <path
+          d="M3 7h18v13H3zM3 7l2-4h14l2 4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path d="M16 13h2" strokeLinecap="round" />
+      </>
+    ),
+  };
+
+  return (
+    <div className="group relative overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition duration-200 hover:border-[#3B82F6]/30 hover:bg-[#142137]">
+      <div
+        className={`absolute inset-x-0 top-0 h-[2px] ${accents[accent].line} opacity-70`}
+      />
+
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-sm font-medium text-[#A8B4C7]">{label}</p>
+
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${accents[accent].icon}`}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            className="h-[19px] w-[19px]"
+          >
+            {paths[icon]}
+          </svg>
+        </div>
+      </div>
+
+      <p
+        className={`mt-5 break-words text-2xl font-semibold tracking-tight ${accents[accent].value}`}
+      >
+        {value}
+      </p>
+
+      <p className="mt-2 text-xs leading-5 text-[#94A3B8]">
+        {detail}
+      </p>
+    </div>
+  );
+}
