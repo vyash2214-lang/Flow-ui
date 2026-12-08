@@ -55,16 +55,13 @@ export default function ForecastPage() {
           return;
         }
 
-        // Fetch orders without the nonexistent total_amount column.
         const { data: orderData, error: orderError } = await supabase
           .from("orders")
           .select("id, order_date, currency_code, status")
           .eq("user_id", user.id)
           .order("order_date", { ascending: true });
 
-        if (orderError) {
-          throw orderError;
-        }
+        if (orderError) throw orderError;
 
         const fetchedOrders = (orderData || []) as Order[];
 
@@ -75,7 +72,6 @@ export default function ForecastPage() {
           return;
         }
 
-        // Fetch line items to calculate each order's total.
         const orderIds = fetchedOrders.map((order) => order.id);
 
         const { data: itemData, error: itemError } = await supabase
@@ -83,9 +79,7 @@ export default function ForecastPage() {
           .select("order_id, quantity, unit_price")
           .in("order_id", orderIds);
 
-        if (itemError) {
-          throw itemError;
-        }
+        if (itemError) throw itemError;
 
         const totals = new Map<string, number>();
 
@@ -240,11 +234,11 @@ export default function ForecastPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B1220] p-8 text-slate-400">
-        <div className="mx-auto max-w-7xl">
+      <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-6 text-slate-400 sm:px-6 sm:py-8 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl">
           <div className="mb-8 h-3 w-36 animate-pulse rounded bg-slate-800" />
-          <div className="h-9 w-64 animate-pulse rounded bg-slate-800" />
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="h-9 w-64 max-w-full animate-pulse rounded bg-slate-800" />
+          <div className="mt-8 grid grid-cols-1 gap-4 min-[390px]:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
               <div
                 key={i}
@@ -289,55 +283,60 @@ export default function ForecastPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-5 py-7 text-[#E8EEF7] md:px-8 md:py-9">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full max-w-7xl min-w-0 space-y-6 sm:space-y-7">
+
         {/* Header */}
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+        <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="min-w-0">
             <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
               Analytics / Forecasting
             </div>
 
-            <h1 className="text-3xl font-semibold tracking-tight text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               Sales Forecast
             </h1>
 
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
               Understand your sales performance and estimate upcoming revenue.
             </p>
           </div>
 
-          <div className="rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-xs text-slate-400">
-            <span className="mr-2 inline-block h-2 w-2 rounded-full bg-blue-400" />
+          <div className="inline-flex w-fit max-w-full items-center rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-xs text-slate-400">
+            <span className="mr-2 h-2 w-2 shrink-0 rounded-full bg-blue-400" />
             Currency:{" "}
-            <span className="font-medium text-slate-200">{currencyCode}</span>
+            <span className="ml-1 font-medium text-slate-200">
+              {currencyCode}
+            </span>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
+          <div className="break-words rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300">
             {error}
           </div>
         )}
 
         {/* Metrics */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           {metricCards.map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition-colors hover:border-[#344966]"
+              className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition-colors hover:border-[#344966] sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-400">{item.label}</p>
-                <span className={`h-2 w-2 rounded-full ${item.dot}`} />
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 text-sm leading-5 text-slate-400">
+                  {item.label}
+                </p>
+                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${item.dot}`} />
               </div>
 
-              <p className={`mt-4 text-2xl font-semibold tracking-tight ${item.color}`}>
+              <p className={`mt-4 break-words text-xl font-semibold tracking-tight sm:text-2xl ${item.color}`}>
                 {item.value}
               </p>
 
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs leading-5 text-slate-500">
                 {item.description}
               </p>
             </div>
@@ -345,25 +344,25 @@ export default function ForecastPage() {
         </div>
 
         {/* Chart + Performance */}
-        <div className="grid gap-5 xl:grid-cols-3">
-          <div className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 md:p-6 xl:col-span-2">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div>
+        <div className="grid min-w-0 gap-4 sm:gap-5 xl:grid-cols-3">
+          <div className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 sm:p-5 md:p-6 xl:col-span-2">
+            <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-start">
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">
                   Revenue Trend & Forecast
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                   Six months of actual performance and three months of projections
                 </p>
               </div>
 
-              <span className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300">
+              <span className="w-fit shrink-0 rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300">
                 3-month projection
               </span>
             </div>
 
             {/* Legend */}
-            <div className="mt-6 flex flex-wrap gap-5 text-xs text-slate-400">
+            <div className="mt-6 flex flex-wrap gap-4 text-xs text-slate-400 sm:gap-5">
               <span className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-sm bg-blue-500" />
                 Actual revenue
@@ -375,7 +374,7 @@ export default function ForecastPage() {
             </div>
 
             {/* Chart */}
-            <div className="mt-7 overflow-x-auto">
+            <div className="mt-7 w-full min-w-0 overflow-x-auto overscroll-x-contain pb-2">
               <div className="flex min-w-[580px] items-end gap-3">
                 {chartData.map((month, index) => {
                   const height = Math.max(
@@ -392,7 +391,7 @@ export default function ForecastPage() {
                         {currency(month.revenue, currencyCode)}
                       </span>
 
-                      <div className="flex h-48 w-full items-end rounded-t-lg border-b border-[#26364D] bg-[#0D1728]">
+                      <div className="flex h-40 w-full items-end rounded-t-lg border-b border-[#26364D] bg-[#0D1728] sm:h-48">
                         <div
                           className={`relative w-full rounded-t-md transition-all duration-500 ${
                             month.projected
@@ -429,7 +428,7 @@ export default function ForecastPage() {
               </div>
             </div>
 
-            <div className="mt-6 rounded-xl border border-blue-500/15 bg-blue-500/[0.05] p-4">
+            <div className="mt-5 rounded-xl border border-blue-500/15 bg-blue-500/[0.05] p-3 sm:mt-6 sm:p-4">
               <p className="text-xs leading-5 text-slate-400">
                 The forecast uses your recent revenue trend to estimate the next
                 three months. Projected values are estimates, not guaranteed
@@ -439,7 +438,7 @@ export default function ForecastPage() {
           </div>
 
           {/* Performance Overview */}
-          <div className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 md:p-6">
+          <div className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 sm:p-5 md:p-6">
             <h2 className="text-base font-semibold text-white">
               Performance Overview
             </h2>
@@ -450,9 +449,9 @@ export default function ForecastPage() {
             <div className="mt-7">
               <p className="text-sm text-slate-400">Revenue trend</p>
 
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <p
-                  className={`text-3xl font-semibold tracking-tight ${
+                  className={`break-words text-3xl font-semibold tracking-tight ${
                     forecast.growth >= 0
                       ? "text-emerald-400"
                       : "text-red-400"
@@ -480,9 +479,9 @@ export default function ForecastPage() {
 
             <div className="my-6 border-t border-[#26364D]" />
 
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Best performing month
                 </p>
@@ -492,16 +491,16 @@ export default function ForecastPage() {
                 {forecast.bestMonth?.label || "—"}
               </p>
 
-              <p className="mt-1 text-sm font-medium text-emerald-400">
+              <p className="mt-1 break-words text-sm font-medium text-emerald-400">
                 {currency(forecast.bestMonth?.revenue || 0, currencyCode)}
               </p>
             </div>
 
             <div className="my-6 border-t border-[#26364D]" />
 
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" />
                 <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Lowest performing month
                 </p>
@@ -511,7 +510,7 @@ export default function ForecastPage() {
                 {forecast.worstMonth?.label || "—"}
               </p>
 
-              <p className="mt-1 text-sm font-medium text-amber-400">
+              <p className="mt-1 break-words text-sm font-medium text-amber-400">
                 {currency(forecast.worstMonth?.revenue || 0, currencyCode)}
               </p>
             </div>
@@ -519,23 +518,27 @@ export default function ForecastPage() {
         </div>
 
         {/* Forecast Details */}
-        <div className="overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
-          <div className="border-b border-[#26364D] p-5 md:p-6">
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
+          <div className="border-b border-[#26364D] p-4 sm:p-5 md:p-6">
             <h2 className="text-base font-semibold text-white">
               Monthly Forecast Details
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-slate-500">
               Estimated revenue for the next three months.
             </p>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[500px] text-left text-sm">
               <thead className="bg-[#0D1728] text-xs uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-6 py-4 font-medium">Month</th>
-                  <th className="px-6 py-4 font-medium">Estimated Revenue</th>
-                  <th className="px-6 py-4 font-medium">Projection</th>
+                  <th className="px-4 py-4 font-medium sm:px-6">Month</th>
+                  <th className="px-4 py-4 font-medium sm:px-6">
+                    Estimated Revenue
+                  </th>
+                  <th className="px-4 py-4 font-medium sm:px-6">
+                    Projection
+                  </th>
                 </tr>
               </thead>
 
@@ -545,20 +548,20 @@ export default function ForecastPage() {
                     key={month.label}
                     className="border-t border-[#26364D]/70 transition hover:bg-white/[0.02]"
                   >
-                    <td className="px-6 py-5 font-medium text-white">
+                    <td className="px-4 py-5 font-medium text-white sm:px-6">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-xs font-semibold text-blue-300">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-xs font-semibold text-blue-300">
                           {index + 1}
                         </span>
                         {month.label}
                       </div>
                     </td>
 
-                    <td className="px-6 py-5 font-semibold text-slate-200">
+                    <td className="px-4 py-5 font-semibold text-slate-200 sm:px-6">
                       {currency(month.revenue, currencyCode)}
                     </td>
 
-                    <td className="px-6 py-5">
+                    <td className="px-4 py-5 sm:px-6">
                       <span className="rounded-md border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 text-xs font-medium text-blue-300">
                         Estimated
                       </span>
@@ -569,7 +572,7 @@ export default function ForecastPage() {
             </table>
           </div>
 
-          <div className="border-t border-[#26364D] px-6 py-4">
+          <div className="border-t border-[#26364D] px-4 py-4 sm:px-6">
             <p className="text-xs leading-5 text-slate-500">
               Forecasts are estimates based on average revenue and the recent
               three-month trend. They are not guarantees of future sales. Only

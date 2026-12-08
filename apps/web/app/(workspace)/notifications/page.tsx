@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase";
 
@@ -21,7 +21,7 @@ const panelClass =
   "rounded-2xl border border-[#26364D] bg-[#111C2E]";
 
 export default function NotificationsPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -30,22 +30,25 @@ export default function NotificationsPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
-  const loadNotifications = useCallback(async (id: string) => {
-    const { data, error } = await supabase
-      .from("notifications")
-      .select("*")
-      .eq("user_id", id)
-      .order("created_at", { ascending: false })
-      .limit(200);
+  const loadNotifications = useCallback(
+    async (id: string) => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("*")
+        .eq("user_id", id)
+        .order("created_at", { ascending: false })
+        .limit(200);
 
-    if (error) {
-      setError(error.message);
-      return;
-    }
+      if (error) {
+        setError(error.message);
+        return;
+      }
 
-    setNotifications((data || []) as Notification[]);
-    setError("");
-  }, [supabase]);
+      setNotifications((data || []) as Notification[]);
+      setError("");
+    },
+    [supabase]
+  );
 
   useEffect(() => {
     let channel: ReturnType<typeof supabase.channel> | null = null;
@@ -100,7 +103,7 @@ export default function NotificationsPage() {
   }, [loadNotifications, supabase]);
 
   const markAsRead = async (notification: Notification) => {
-    if (notification.is_read) return;
+    if (notification.is_read || !userId) return;
 
     const { error } = await supabase
       .from("notifications")
@@ -123,7 +126,7 @@ export default function NotificationsPage() {
   };
 
   const markAllAsRead = async () => {
-    if (!userId) return;
+    if (!userId || unreadCount === 0) return;
 
     const { error } = await supabase
       .from("notifications")
@@ -161,7 +164,7 @@ export default function NotificationsPage() {
   };
 
   const clearReadNotifications = async () => {
-    if (!userId) return;
+    if (!userId || readCount === 0) return;
 
     const { error } = await supabase
       .from("notifications")
@@ -286,19 +289,19 @@ export default function NotificationsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-5 py-7 text-[#E8EEF7] sm:px-8 md:py-9">
-      <div className="mx-auto max-w-6xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full max-w-6xl min-w-0 space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+        <div className="flex min-w-0 flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <div className="mb-3 flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.16em] text-blue-400 sm:text-xs">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
               Workspace / Notifications
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-3xl font-semibold tracking-tight text-white">
+              <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                 Notifications
               </h1>
 
@@ -309,17 +312,17 @@ export default function NotificationsPage() {
               )}
             </div>
 
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-400">
               Stay updated on your orders, inventory and follow-ups.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 lg:w-auto">
             <button
               type="button"
               onClick={markAllAsRead}
               disabled={unreadCount === 0}
-              className="rounded-xl border border-[#344966] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-[#17243A] disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-h-11 rounded-xl border border-[#344966] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-[#17243A] disabled:cursor-not-allowed disabled:opacity-40"
             >
               Mark all as read
             </button>
@@ -328,30 +331,46 @@ export default function NotificationsPage() {
               type="button"
               onClick={clearReadNotifications}
               disabled={readCount === 0}
-              className="rounded-xl border border-red-500/20 bg-red-500/[0.05] px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+              className="min-h-11 rounded-xl border border-red-500/20 bg-red-500/[0.05] px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Clear read
             </button>
           </div>
         </div>
 
+        {/* Error */}
+        {error && (
+          <div className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-sm text-red-300">
+            <span className="shrink-0 font-semibold">!</span>
+            <p className="min-w-0 break-words">{error}</p>
+          </div>
+        )}
+
         {/* Metrics */}
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
           {metricCards.map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition-colors hover:border-[#344966]"
+              className={`min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition-colors hover:border-[#344966] sm:p-5 ${
+                item.label === "Read" ? "col-span-2 sm:col-span-1" : ""
+              }`}
             >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-400">{item.label}</p>
-                <span className={`h-2 w-2 rounded-full ${item.indicator}`} />
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-xs text-slate-400 sm:text-sm">
+                  {item.label}
+                </p>
+                <span
+                  className={`h-2 w-2 shrink-0 rounded-full ${item.indicator}`}
+                />
               </div>
 
-              <p className={`mt-4 text-3xl font-semibold tracking-tight ${item.color}`}>
-                {loading ? "—" : item.value}
+              <p
+                className={`mt-3 text-2xl font-semibold tracking-tight sm:mt-4 sm:text-3xl ${item.color}`}
+              >
+                {loading ? "—" : item.value.toLocaleString("en-IN")}
               </p>
 
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-[11px] leading-4 text-slate-500 sm:text-xs">
                 {item.description}
               </p>
             </div>
@@ -359,8 +378,8 @@ export default function NotificationsPage() {
         </div>
 
         {/* Filters and refresh */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
             {(["all", "unread", "read"] as Filter[]).map((value) => {
               const count =
                 value === "all"
@@ -374,7 +393,7 @@ export default function NotificationsPage() {
                   key={value}
                   type="button"
                   onClick={() => setFilter(value)}
-                  className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium capitalize transition ${
+                  className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium capitalize transition sm:px-4 ${
                     filter === value
                       ? "border border-blue-500/30 bg-blue-500/10 text-blue-300"
                       : "border border-[#26364D] bg-[#111C2E] text-slate-400 hover:border-[#40536D] hover:text-slate-200"
@@ -399,24 +418,16 @@ export default function NotificationsPage() {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing || !userId}
-            className="flex items-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm text-slate-300 transition hover:border-[#40536D] hover:text-white disabled:opacity-50"
+            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm text-slate-300 transition hover:border-[#40536D] hover:text-white disabled:opacity-50 sm:w-auto"
           >
             <span className={refreshing ? "animate-spin" : ""}>↻</span>
             {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
 
-        {/* Error */}
-        {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-sm text-red-300">
-            <span className="font-semibold">!</span>
-            <p>{error}</p>
-          </div>
-        )}
-
         {/* Notification list */}
         {loading ? (
-          <div className={`${panelClass} space-y-3 p-5`}>
+          <div className={`${panelClass} space-y-3 p-4 sm:p-5`}>
             {[1, 2, 3, 4].map((item) => (
               <div
                 key={item}
@@ -425,7 +436,7 @@ export default function NotificationsPage() {
             ))}
           </div>
         ) : filteredNotifications.length === 0 ? (
-          <div className={`${panelClass} px-6 py-20 text-center`}>
+          <div className={`${panelClass} px-5 py-16 text-center sm:px-6 sm:py-20`}>
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#26364D] bg-[#0D1728] text-2xl text-slate-400">
               ♧
             </div>
@@ -450,39 +461,40 @@ export default function NotificationsPage() {
               <button
                 type="button"
                 onClick={() => setFilter("all")}
-                className="mt-5 text-sm font-medium text-blue-400 hover:text-blue-300"
+                className="mt-5 min-h-10 text-sm font-medium text-blue-400 hover:text-blue-300"
               >
                 View all notifications
               </button>
             )}
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             {filteredNotifications.map((notification) => {
               const style = getTypeStyle(notification.type);
 
               return (
                 <div
                   key={notification.id}
-                  className={`group rounded-2xl border p-5 transition-all ${
+                  className={`min-w-0 rounded-2xl border p-4 transition-all sm:p-5 ${
                     notification.is_read
                       ? "border-[#26364D] bg-[#111C2E] hover:border-[#344966]"
                       : "border-blue-500/25 bg-[#121F33] hover:border-blue-500/40"
                   }`}
                 >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                  <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start">
+
                     {/* Category icon */}
                     <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-lg ${style.background} ${style.border} ${style.color}`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-lg sm:h-11 sm:w-11 ${style.background} ${style.border} ${style.color}`}
                     >
                       {style.icon}
                     </div>
 
                     {/* Content */}
                     <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
                         <h3
-                          className={`text-sm font-semibold ${
+                          className={`min-w-0 max-w-full break-words text-sm font-semibold ${
                             notification.is_read
                               ? "text-slate-200"
                               : "text-white"
@@ -492,20 +504,20 @@ export default function NotificationsPage() {
                         </h3>
 
                         <span
-                          className={`rounded-md border px-2 py-1 text-[10px] font-medium ${style.background} ${style.border} ${style.color}`}
+                          className={`shrink-0 rounded-md border px-2 py-1 text-[10px] font-medium ${style.background} ${style.border} ${style.color}`}
                         >
                           {getTypeLabel(notification.type)}
                         </span>
 
                         {!notification.is_read && (
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium text-blue-400">
+                          <span className="inline-flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-blue-400">
                             <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
                             New
                           </span>
                         )}
                       </div>
 
-                      <p className="mt-2 text-sm leading-6 text-slate-400">
+                      <p className="mt-2 break-words text-sm leading-6 text-slate-400">
                         {notification.message}
                       </p>
 
@@ -515,11 +527,11 @@ export default function NotificationsPage() {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex shrink-0 flex-wrap items-center gap-3 border-t border-[#26364D]/70 pt-3 sm:border-0 sm:pt-0 sm:opacity-80 sm:transition group-hover:opacity-100">
+                    <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-[#26364D]/70 pt-3 sm:w-auto sm:border-0 sm:pt-0">
                       <Link
                         href={getDestination(notification.type)}
                         onClick={() => markAsRead(notification)}
-                        className="rounded-lg border border-blue-500/20 bg-blue-500/[0.06] px-3 py-2 text-xs font-medium text-blue-300 transition hover:bg-blue-500/15"
+                        className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/[0.06] px-4 py-2 text-xs font-medium text-blue-300 transition hover:bg-blue-500/15 sm:flex-none"
                       >
                         View
                       </Link>
@@ -528,7 +540,7 @@ export default function NotificationsPage() {
                         <button
                           type="button"
                           onClick={() => markAsRead(notification)}
-                          className="text-xs font-medium text-slate-400 transition hover:text-white"
+                          className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white sm:flex-none"
                         >
                           Mark read
                         </button>
@@ -537,7 +549,7 @@ export default function NotificationsPage() {
                       <button
                         type="button"
                         onClick={() => deleteNotification(notification.id)}
-                        className="text-xs font-medium text-red-400 transition hover:text-red-300"
+                        className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/[0.06] hover:text-red-300 sm:flex-none"
                       >
                         Delete
                       </button>
@@ -551,7 +563,7 @@ export default function NotificationsPage() {
 
         {/* Footer */}
         {!loading && notifications.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+          <div className="flex min-w-0 flex-col gap-1 px-1 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
             <p>
               Showing {filteredNotifications.length} of{" "}
               {notifications.length} notifications

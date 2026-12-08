@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -188,7 +189,7 @@ export default function OrderDetailsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#0B1220] text-slate-400">
+      <div className="flex min-h-screen w-full flex-col items-center justify-center gap-3 bg-[#0B1220] px-4 text-slate-400">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
         <p className="text-sm">Loading order details...</p>
       </div>
@@ -197,20 +198,20 @@ export default function OrderDetailsPage() {
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-[#0B1220] px-5 py-8 text-[#E8EEF7] sm:px-8">
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#0B1220] px-4 py-6 text-[#E8EEF7] sm:px-8 sm:py-8">
         <div className="mx-auto max-w-5xl">
           <Link
             href="/orders"
-            className="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 transition hover:text-blue-400"
+            className="mb-6 inline-flex min-h-10 items-center gap-2 text-sm text-slate-400 transition hover:text-blue-400"
           >
             ← Back to Orders
           </Link>
 
-          <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.07] p-6">
+          <div className="rounded-2xl border border-red-500/20 bg-red-500/[0.07] p-5 sm:p-6">
             <p className="font-medium text-red-300">
               Unable to open this order
             </p>
-            <p className="mt-2 text-sm text-red-300/80">
+            <p className="mt-2 break-words text-sm text-red-300/80">
               {error || "Order not found."}
             </p>
           </div>
@@ -220,10 +221,11 @@ export default function OrderDetailsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1350px]">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full max-w-[1350px] min-w-0">
+
         {/* Breadcrumb */}
-        <div className="mb-6 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
+        <div className="mb-5 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 sm:mb-6">
           <Link href="/orders" className="transition hover:text-blue-400">
             Workspace
           </Link>
@@ -238,19 +240,19 @@ export default function OrderDetailsPage() {
         </div>
 
         {/* Header */}
-        <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
+        <div className="mb-6 flex min-w-0 flex-col justify-between gap-4 sm:mb-8 lg:flex-row lg:items-center">
+          <div className="min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
               <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                 Order #{order.order_number}
               </h1>
 
               <span
-                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${getStatusStyle(
+                className={`inline-flex max-w-full items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${getStatusStyle(
                   order.status
                 )}`}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-current" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
                 {order.status}
               </span>
             </div>
@@ -263,7 +265,7 @@ export default function OrderDetailsPage() {
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/orders"
-              className="inline-flex items-center gap-2 rounded-xl border border-[#34445D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-[#465B78] hover:bg-[#17243A] hover:text-white"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#34445D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-[#465B78] hover:bg-[#17243A] hover:text-white sm:w-auto"
             >
               <span>←</span>
               All orders
@@ -272,17 +274,17 @@ export default function OrderDetailsPage() {
         </div>
 
         {/* Metrics */}
-        <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition hover:border-[#344964]">
-            <div className="flex items-center justify-between">
+        <div className="mb-6 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:mb-7 sm:gap-4 xl:grid-cols-4">
+          <div className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition hover:border-[#344964] sm:p-5">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-slate-400">
                 Order total
               </p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-lg text-blue-400">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-lg text-blue-400">
                 ₹
               </span>
             </div>
-            <p className="mt-4 text-2xl font-semibold tracking-tight text-white">
+            <p className="mt-3 break-words text-xl font-semibold tracking-tight text-white sm:mt-4 sm:text-2xl">
               {money(total)}
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -290,16 +292,16 @@ export default function OrderDetailsPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition hover:border-[#344964]">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition hover:border-[#344964] sm:p-5">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-slate-400">
                 Products
               </p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-lg text-violet-400">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-lg text-violet-400">
                 ▤
               </span>
             </div>
-            <p className="mt-4 text-2xl font-semibold text-white">
+            <p className="mt-3 text-xl font-semibold text-white sm:mt-4 sm:text-2xl">
               {items.length}
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -307,16 +309,16 @@ export default function OrderDetailsPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition hover:border-[#344964]">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition hover:border-[#344964] sm:p-5">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-slate-400">
                 Total units
               </p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-lg text-emerald-400">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-lg text-emerald-400">
                 ▦
               </span>
             </div>
-            <p className="mt-4 text-2xl font-semibold text-white">
+            <p className="mt-3 text-xl font-semibold text-white sm:mt-4 sm:text-2xl">
               {totalUnits}
             </p>
             <p className="mt-1 text-xs text-slate-500">
@@ -324,16 +326,16 @@ export default function OrderDetailsPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition hover:border-[#344964]">
-            <div className="flex items-center justify-between">
+          <div className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition hover:border-[#344964] sm:p-5">
+            <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-medium text-slate-400">
                 Order date
               </p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/10 text-lg text-amber-400">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-lg text-amber-400">
                 ◷
               </span>
             </div>
-            <p className="mt-4 text-lg font-semibold text-white">
+            <p className="mt-3 text-lg font-semibold text-white sm:mt-4">
               {new Date(order.order_date).toLocaleDateString("en-IN", {
                 day: "numeric",
                 month: "short",
@@ -347,9 +349,9 @@ export default function OrderDetailsPage() {
         </div>
 
         {/* Status history */}
-        <section className="mb-6 rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 sm:p-6">
-          <div className="mb-7 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div>
+        <section className="mb-5 min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 sm:mb-6 sm:p-6">
+          <div className="mb-6 flex flex-col justify-between gap-2 sm:mb-7 sm:flex-row sm:items-center">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-white">
                 Order status history
               </h2>
@@ -358,7 +360,7 @@ export default function OrderDetailsPage() {
               </p>
             </div>
 
-            <span className="w-fit rounded-lg border border-[#293950] bg-[#0B1424] px-3 py-1.5 text-xs text-slate-400">
+            <span className="w-fit shrink-0 rounded-lg border border-[#293950] bg-[#0B1424] px-3 py-1.5 text-xs text-slate-400">
               {history.length} {history.length === 1 ? "event" : "events"}
             </span>
           </div>
@@ -371,7 +373,7 @@ export default function OrderDetailsPage() {
                 return (
                   <div
                     key={entry.id}
-                    className="relative flex gap-4 pb-7 last:pb-0"
+                    className="relative flex gap-3 pb-7 last:pb-0 sm:gap-4"
                   >
                     {index !== history.length - 1 && (
                       <div className="absolute bottom-0 left-[7px] top-4 w-px bg-[#34445D]" />
@@ -388,7 +390,7 @@ export default function OrderDetailsPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${getStatusStyle(
+                          className={`inline-flex max-w-full rounded-full border px-3 py-1 text-xs font-medium ${getStatusStyle(
                             entry.new_status
                           )}`}
                         >
@@ -402,7 +404,7 @@ export default function OrderDetailsPage() {
                         )}
                       </div>
 
-                      <p className="mt-2 text-sm text-slate-300">
+                      <p className="mt-2 break-words text-sm leading-6 text-slate-300">
                         {entry.old_status
                           ? `Changed from ${entry.old_status} to ${entry.new_status}`
                           : `Order created with status: ${entry.new_status}`}
@@ -417,11 +419,11 @@ export default function OrderDetailsPage() {
               })}
             </div>
           ) : (
-            <div className="rounded-xl border border-[#293950] bg-[#0B1424] p-5">
+            <div className="rounded-xl border border-[#293950] bg-[#0B1424] p-4 sm:p-5">
               <p className="text-sm font-medium text-slate-300">
                 No status changes recorded yet.
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs leading-5 text-slate-500">
                 The current status is {order.status}. New status changes will
                 appear here automatically.
               </p>
@@ -430,10 +432,10 @@ export default function OrderDetailsPage() {
         </section>
 
         {/* Customer and order information */}
-        <div className="mb-6 grid gap-5 lg:grid-cols-3">
-          <section className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 sm:p-6">
+        <div className="mb-5 grid min-w-0 gap-4 sm:mb-6 sm:gap-5 lg:grid-cols-3">
+          <section className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 sm:p-6">
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 text-sm font-semibold text-blue-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-sm font-semibold text-blue-400">
                 {customer?.name
                   ? customer.name
                       .split(" ")
@@ -443,7 +445,7 @@ export default function OrderDetailsPage() {
                       .toUpperCase()
                   : "—"}
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">
                   Customer information
                 </h2>
@@ -457,7 +459,7 @@ export default function OrderDetailsPage() {
               <div className="space-y-4">
                 <div>
                   <p className="text-xs text-slate-500">Customer name</p>
-                  <p className="mt-1 text-sm font-medium text-slate-200">
+                  <p className="mt-1 break-words text-sm font-medium text-slate-200">
                     {customer.name}
                   </p>
                 </div>
@@ -471,7 +473,7 @@ export default function OrderDetailsPage() {
 
                 <div>
                   <p className="text-xs text-slate-500">Country</p>
-                  <p className="mt-1 text-sm text-slate-300">
+                  <p className="mt-1 break-words text-sm text-slate-300">
                     {customer.country || "Not provided"}
                   </p>
                 </div>
@@ -479,7 +481,7 @@ export default function OrderDetailsPage() {
                 <div className="border-t border-[#26364D] pt-4">
                   <Link
                     href={`/customers/${customer.id}`}
-                    className="inline-flex items-center gap-2 text-sm font-medium text-blue-400 transition hover:text-blue-300"
+                    className="inline-flex min-h-9 items-center gap-2 text-sm font-medium text-blue-400 transition hover:text-blue-300"
                   >
                     View customer profile
                     <span>→</span>
@@ -493,7 +495,7 @@ export default function OrderDetailsPage() {
             )}
           </section>
 
-          <section className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 sm:p-6 lg:col-span-2">
+          <section className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 sm:p-6 lg:col-span-2">
             <div className="mb-5">
               <h2 className="text-base font-semibold text-white">
                 Order information
@@ -503,18 +505,18 @@ export default function OrderDetailsPage() {
               </p>
             </div>
 
-            <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
-              <div>
+            <div className="grid min-w-0 gap-x-8 gap-y-5 sm:grid-cols-2 sm:gap-y-6">
+              <div className="min-w-0">
                 <p className="text-xs text-slate-500">Order number</p>
                 <p className="mt-1.5 text-sm font-semibold text-slate-200">
                   #{order.order_number}
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-slate-500">Order status</p>
                 <span
-                  className={`mt-1.5 inline-flex rounded-full border px-3 py-1 text-xs font-medium ${getStatusStyle(
+                  className={`mt-1.5 inline-flex max-w-full rounded-full border px-3 py-1 text-xs font-medium ${getStatusStyle(
                     order.status
                   )}`}
                 >
@@ -522,14 +524,14 @@ export default function OrderDetailsPage() {
                 </span>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-slate-500">Order date</p>
-                <p className="mt-1.5 text-sm text-slate-300">
+                <p className="mt-1.5 break-words text-sm text-slate-300">
                   {dateTime(order.order_date)}
                 </p>
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-slate-500">Currency</p>
                 <p className="mt-1.5 text-sm text-slate-300">
                   {order.currency_code || "INR"}
@@ -542,7 +544,7 @@ export default function OrderDetailsPage() {
                 <p className="mb-2 text-xs font-medium text-slate-500">
                   Order notes
                 </p>
-                <p className="whitespace-pre-wrap rounded-xl border border-[#293950] bg-[#0B1424] p-4 text-sm leading-relaxed text-slate-300">
+                <p className="whitespace-pre-wrap break-words rounded-xl border border-[#293950] bg-[#0B1424] p-4 text-sm leading-relaxed text-slate-300">
                   {order.notes}
                 </p>
               </div>
@@ -551,8 +553,8 @@ export default function OrderDetailsPage() {
         </div>
 
         {/* Products table */}
-        <section className="overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
-          <div className="border-b border-[#26364D] p-5 sm:p-6">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
+          <div className="border-b border-[#26364D] p-4 sm:p-6">
             <h2 className="text-base font-semibold text-white">
               Products in this order
             </h2>
@@ -561,15 +563,15 @@ export default function OrderDetailsPage() {
             </p>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="w-full min-w-0 overflow-x-auto">
             <table className="w-full min-w-[650px] text-left text-sm">
               <thead className="border-b border-[#26364D] bg-[#17243A]/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-6 py-4">Product</th>
-                  <th className="px-6 py-4">Category</th>
-                  <th className="px-6 py-4 text-right">Unit price</th>
-                  <th className="px-6 py-4 text-right">Quantity</th>
-                  <th className="px-6 py-4 text-right">Subtotal</th>
+                  <th className="px-5 py-4 sm:px-6">Product</th>
+                  <th className="px-5 py-4 sm:px-6">Category</th>
+                  <th className="px-5 py-4 text-right sm:px-6">Unit price</th>
+                  <th className="px-5 py-4 text-right sm:px-6">Quantity</th>
+                  <th className="px-5 py-4 text-right sm:px-6">Subtotal</th>
                 </tr>
               </thead>
 
@@ -579,25 +581,25 @@ export default function OrderDetailsPage() {
                     key={item.id}
                     className="transition hover:bg-[#17243A]/50"
                   >
-                    <td className="px-6 py-5">
+                    <td className="px-5 py-5 sm:px-6">
                       <p className="font-medium text-slate-200">
                         {item.product_name}
                       </p>
                     </td>
 
-                    <td className="px-6 py-5 text-slate-400">
+                    <td className="px-5 py-5 text-slate-400 sm:px-6">
                       {item.product_category || "Uncategorized"}
                     </td>
 
-                    <td className="px-6 py-5 text-right tabular-nums text-slate-300">
+                    <td className="px-5 py-5 text-right tabular-nums text-slate-300 sm:px-6">
                       {money(Number(item.unit_price))}
                     </td>
 
-                    <td className="px-6 py-5 text-right tabular-nums text-slate-300">
+                    <td className="px-5 py-5 text-right tabular-nums text-slate-300 sm:px-6">
                       {item.quantity}
                     </td>
 
-                    <td className="px-6 py-5 text-right font-semibold tabular-nums text-slate-100">
+                    <td className="px-5 py-5 text-right font-semibold tabular-nums text-slate-100 sm:px-6">
                       {money(Number(item.line_total))}
                     </td>
                   </tr>
@@ -618,7 +620,7 @@ export default function OrderDetailsPage() {
           </div>
 
           {/* Total summary */}
-          <div className="flex justify-end border-t border-[#26364D] bg-[#0F1929]/50 p-5 sm:p-6">
+          <div className="flex justify-end border-t border-[#26364D] bg-[#0F1929]/50 p-4 sm:p-6">
             <div className="w-full max-w-xs">
               <div className="flex justify-between text-sm text-slate-400">
                 <span>Total units</span>
@@ -627,11 +629,11 @@ export default function OrderDetailsPage() {
                 </span>
               </div>
 
-              <div className="mt-4 flex items-center justify-between border-t border-[#34445D] pt-4">
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#34445D] pt-4">
                 <span className="font-semibold text-slate-200">
                   Grand total
                 </span>
-                <span className="text-xl font-semibold tracking-tight text-blue-400">
+                <span className="break-words text-lg font-semibold tracking-tight text-blue-400 sm:text-xl">
                   {money(total)}
                 </span>
               </div>
@@ -639,10 +641,10 @@ export default function OrderDetailsPage() {
           </div>
         </section>
 
-        <div className="mt-6 flex justify-start">
+        <div className="mt-5 flex justify-start sm:mt-6">
           <Link
             href="/orders"
-            className="text-sm text-slate-500 transition hover:text-blue-400"
+            className="inline-flex min-h-10 items-center text-sm text-slate-500 transition hover:text-blue-400"
           >
             ← Return to all orders
           </Link>

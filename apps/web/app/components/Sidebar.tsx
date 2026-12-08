@@ -19,6 +19,11 @@ interface NavGroup {
   items: NavItem[];
 }
 
+interface SidebarProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
 const navGroups: NavGroup[] = [
   {
     title: "WORKSPACE",
@@ -58,13 +63,35 @@ const navGroups: NavGroup[] = [
   },
 ];
 
-export default function Sidebar() {
+export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const [user, setUser] = useState<any>(null);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  // Close drawer after navigation.
+  useEffect(() => {
+    onClose();
+  }, [pathname, onClose]);
+
+  // Close drawer with Escape.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen, onClose]);
 
   // Load authenticated user and listen for authentication changes.
   useEffect(() => {
@@ -175,144 +202,174 @@ export default function Sidebar() {
     .join("");
 
   // Active route logic.
-  // Parent routes only match their exact path.
-  // Nested routes are matched only by their own href.
   const isActive = (href: string) => {
     if (!pathname) return false;
 
-    // Customers must not match Customer Insights.
     if (href === "/customers") {
       return pathname === "/customers";
     }
 
-    // Dashboard exact match.
     if (href === "/dashboard") {
       return pathname === "/dashboard";
     }
 
-    // Other navigation items support their nested routes.
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
-    <aside className="sticky top-0 z-40 flex h-screen w-[248px] shrink-0 flex-col border-r border-[#1C293C] bg-[#0B1424]">
-      {/* Brand */}
-      <div className="border-b border-[#1C293C] px-5 py-6">
-        <Link href="/dashboard" className="group flex items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0860DB] shadow-sm transition-colors duration-200 group-hover:bg-[#1472ED]">
-            <span className="text-[26px] font-extrabold tracking-tight text-white">
-              F.
-            </span>
-          </div>
+    <>
+      {/* Mobile backdrop */}
+      {isOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          onClick={onClose}
+          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] lg:hidden"
+        />
+      )}
 
-          <div className="min-w-0">
-            <h1 className="text-[22px] font-bold tracking-tight text-[#F1F5FA]">
-              Flow.
-            </h1>
+      <aside
+        id="flow-sidebar"
+        aria-label="Main navigation"
+        aria-hidden={!isOpen ? undefined : false}
+        className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-[280px] shrink-0 flex-col border-r border-[#1C293C] bg-[#0B1424] transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:z-40 lg:h-screen lg:w-[248px] lg:translate-x-0 ${
+          isOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        {/* Brand */}
+        <div className="flex items-center justify-between border-b border-[#1C293C] px-5 py-6">
+          <Link
+            href="/dashboard"
+            onClick={onClose}
+            className="group flex min-w-0 items-center gap-3"
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0860DB] shadow-sm transition-colors duration-200 group-hover:bg-[#1472ED]">
+              <span className="text-[26px] font-extrabold tracking-tight text-white">
+                F.
+              </span>
+            </div>
 
-            <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-[1.5px] text-[#8190A7]">
-              Business Management
-            </p>
-          </div>
-        </Link>
-      </div>
+            <div className="min-w-0">
+              <h1 className="text-[22px] font-bold tracking-tight text-[#F1F5FA]">
+                Flow.
+              </h1>
 
-      {/* Navigation */}
-      <nav className="flex-1 space-y-7 overflow-y-auto px-3 py-6">
-        {navGroups.map((group) => (
-          <div key={group.title}>
-            <p className="mb-3 px-3 text-[10px] font-semibold tracking-[1.3px] text-[#75849A]">
-              {group.title}
-            </p>
+              <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-[1.5px] text-[#8190A7]">
+                Business Management
+              </p>
+            </div>
+          </Link>
 
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const active = isActive(item.href);
+          {/* Mobile close button */}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close navigation"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xl text-[#A8B4C7] transition-colors hover:bg-[#1C293C] hover:text-white lg:hidden"
+          >
+            ×
+          </button>
+        </div>
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex items-center gap-3 rounded-lg px-3 py-[10px] text-[13px] font-medium transition-colors duration-150 ${
-                      active
-                        ? "bg-[#0860DB] text-white shadow-sm"
-                        : "text-[#B0BDCE] hover:bg-[#14243A] hover:text-white"
-                    }`}
-                  >
-                    <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center text-[17px] ${
+        {/* Navigation */}
+        <nav className="flex-1 space-y-7 overflow-y-auto overscroll-contain px-3 py-6">
+          {navGroups.map((group) => (
+            <div key={group.title}>
+              <p className="mb-3 px-3 text-[10px] font-semibold tracking-[1.3px] text-[#75849A]">
+                {group.title}
+              </p>
+
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const active = isActive(item.href);
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? "page" : undefined}
+                      className={`group relative flex items-center gap-3 rounded-lg px-3 py-[10px] text-[13px] font-medium transition-colors duration-150 ${
                         active
-                          ? "text-white"
-                          : "text-[#8798AE] group-hover:text-[#DCE7F5]"
+                          ? "bg-[#0860DB] text-white shadow-sm"
+                          : "text-[#B0BDCE] hover:bg-[#14243A] hover:text-white"
                       }`}
                     >
-                      {item.icon}
-                    </span>
-
-                    <span className="min-w-0 flex-1 truncate">
-                      {item.label}
-                    </span>
-
-                    {item.href === "/notifications" && unreadCount > 0 && (
-                      <span className="flex min-w-[19px] items-center justify-center rounded-full bg-[#E34D62] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                        {unreadCount > 99 ? "99+" : unreadCount}
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center text-[17px] ${
+                          active
+                            ? "text-white"
+                            : "text-[#8798AE] group-hover:text-[#DCE7F5]"
+                        }`}
+                      >
+                        {item.icon}
                       </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </nav>
 
-      {/* Bottom profile section */}
-      <div className="border-t border-[#1C293C] p-3">
-        {user && (
-          <div className="mb-3 flex items-center gap-3 rounded-lg border border-[#202D40] bg-[#101B2B] p-3">
-            {avatarUrl ? (
-              <img
-                src={avatarUrl}
-                alt="Profile"
-                className="h-9 w-9 shrink-0 rounded-full border border-[#34445B] object-cover"
-              />
-            ) : (
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0860DB] text-xs font-bold text-white">
-                {initials || "U"}
+                      <span className="min-w-0 flex-1 truncate">
+                        {item.label}
+                      </span>
+
+                      {item.href === "/notifications" &&
+                        unreadCount > 0 && (
+                          <span className="flex min-w-[19px] items-center justify-center rounded-full bg-[#E34D62] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                            {unreadCount > 99 ? "99+" : unreadCount}
+                          </span>
+                        )}
+                    </Link>
+                  );
+                })}
               </div>
-            )}
-
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[12px] font-semibold text-[#E8EDF5]">
-                {userName}
-              </p>
-
-              <p className="truncate text-[10px] text-[#8E9DB3]">
-                {userEmail}
-              </p>
             </div>
+          ))}
+        </nav>
 
-            <span className="h-2 w-2 shrink-0 rounded-full bg-[#19B77A]" />
-          </div>
-        )}
+        {/* Bottom profile section */}
+        <div className="border-t border-[#1C293C] p-3">
+          {user && (
+            <div className="mb-3 flex items-center gap-3 rounded-lg border border-[#202D40] bg-[#101B2B] p-3">
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt="Profile"
+                  className="h-9 w-9 shrink-0 rounded-full border border-[#34445B] object-cover"
+                />
+              ) : (
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#0860DB] text-xs font-bold text-white">
+                  {initials || "U"}
+                </div>
+              )}
 
-        <button
-          onClick={handleLogout}
-          disabled={loggingOut}
-          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[12px] font-medium text-[#A8B4C7] transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span className="flex h-5 w-5 items-center justify-center text-[17px]">
-            ↪
-          </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[12px] font-semibold text-[#E8EDF5]">
+                  {userName}
+                </p>
 
-          {loggingOut ? "Signing out..." : "Sign out"}
-        </button>
+                <p className="truncate text-[10px] text-[#8E9DB3]">
+                  {userEmail}
+                </p>
+              </div>
 
-        <p className="mt-3 text-center text-[9px] tracking-wide text-[#64748B]">
-          FLOW · BUSINESS MANAGEMENT
-        </p>
-      </div>
-    </aside>
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#19B77A]" />
+            </div>
+          )}
+
+          <button
+            onClick={handleLogout}
+            disabled={loggingOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[12px] font-medium text-[#A8B4C7] transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <span className="flex h-5 w-5 items-center justify-center text-[17px]">
+              ↪
+            </span>
+
+            {loggingOut ? "Signing out..." : "Sign out"}
+          </button>
+
+          <p className="mt-3 text-center text-[9px] tracking-wide text-[#64748B]">
+            FLOW · BUSINESS MANAGEMENT
+          </p>
+        </div>
+      </aside>
+    </>
   );
 }

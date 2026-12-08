@@ -64,8 +64,7 @@ const formatDate = (date: string | null) => {
   });
 };
 
-const panel =
-  "rounded-2xl border border-[#26364D] bg-[#111C2E]";
+const panel = "rounded-2xl border border-[#26364D] bg-[#111C2E]";
 
 const inputStyle =
   "w-full rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-2.5 text-sm text-[#E8EEF7] outline-none placeholder:text-[#64748B] transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
@@ -415,11 +414,11 @@ export default function CustomerInsightsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B1220] p-6 text-[#E8EEF7] md:p-8">
+      <div className="min-h-screen w-full min-w-0 bg-[#0B1220] px-4 py-6 text-[#E8EEF7] sm:p-8">
         <div className="mx-auto max-w-7xl space-y-6">
           <div className="h-7 w-48 animate-pulse rounded-lg bg-[#17243A]" />
           <div className="h-12 w-72 max-w-full animate-pulse rounded-lg bg-[#17243A]" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 min-[390px]:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((item) => (
               <div
                 key={item}
@@ -436,14 +435,14 @@ export default function CustomerInsightsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div>
+        <div className="flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row sm:items-start sm:gap-5">
+          <div className="min-w-0">
             <div className="mb-3 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-blue-400" />
+              <span className="h-2 w-2 shrink-0 rounded-full bg-blue-400" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">
                 Customer management
               </span>
@@ -460,8 +459,9 @@ export default function CustomerInsightsPage() {
           </div>
 
           <button
+            type="button"
             onClick={loadInsights}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/50 hover:bg-[#17243A] hover:text-white"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/50 hover:bg-[#17243A] hover:text-white sm:w-auto"
           >
             <svg
               viewBox="0 0 24 24"
@@ -486,14 +486,14 @@ export default function CustomerInsightsPage() {
         </div>
 
         {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4 text-sm text-red-300">
-            <span className="mt-0.5">!</span>
-            <p>{error}</p>
+          <div className="flex min-w-0 items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4 text-sm text-red-300">
+            <span className="mt-0.5 shrink-0">!</span>
+            <p className="min-w-0 break-words">{error}</p>
           </div>
         )}
 
         {/* KPI cards */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           <MetricCard
             label="Total customers"
             value={stats.total.toLocaleString("en-IN")}
@@ -528,9 +528,9 @@ export default function CustomerInsightsPage() {
         </div>
 
         {/* Customer segments */}
-        <section className={`${panel} p-5 sm:p-6`}>
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-            <div>
+        <section className={`${panel} min-w-0 p-4 sm:p-6`}>
+          <div className="mb-5 flex min-w-0 flex-col items-start justify-between gap-3 min-[480px]:flex-row min-[480px]:items-center">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-[#E8EEF7]">
                 Customer segments
               </h2>
@@ -539,18 +539,19 @@ export default function CustomerInsightsPage() {
               </p>
             </div>
 
-            <span className="rounded-lg border border-[#26364D] bg-[#0B1220] px-3 py-1.5 text-xs text-[#94A3B8]">
+            <span className="shrink-0 rounded-lg border border-[#26364D] bg-[#0B1220] px-3 py-1.5 text-xs text-[#94A3B8]">
               {customers.length.toLocaleString("en-IN")} customers
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+          <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             {segments.map((item) => (
               <button
                 key={item.id}
+                type="button"
                 onClick={() => setSegment(item.id)}
                 aria-pressed={segment === item.id}
-                className={`rounded-xl border p-4 text-left transition duration-200 ${
+                className={`min-w-0 rounded-xl border p-4 text-left transition duration-200 ${
                   segment === item.id
                     ? item.selected
                     : "border-[#26364D] bg-[#0B1220] hover:border-[#3B82F6]/40 hover:bg-[#17243A]"
@@ -566,7 +567,7 @@ export default function CustomerInsightsPage() {
                   </span>
 
                   {segment === item.id && (
-                    <span className="h-2 w-2 rounded-full bg-blue-400" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-blue-400" />
                   )}
                 </div>
 
@@ -583,9 +584,9 @@ export default function CustomerInsightsPage() {
         </section>
 
         {/* Customer table */}
-        <section className={`${panel} overflow-hidden`}>
-          <div className="flex flex-col gap-4 border-b border-[#26364D] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
+        <section className={`${panel} min-w-0 overflow-hidden`}>
+          <div className="flex min-w-0 flex-col gap-4 border-b border-[#26364D] p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-[#E8EEF7]">
                 Customer breakdown
               </h2>
@@ -603,8 +604,8 @@ export default function CustomerInsightsPage() {
               </p>
             </div>
 
-            <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-              <div className="relative min-w-0 flex-1 sm:w-64">
+            <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row lg:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none">
                 <svg
                   viewBox="0 0 24 24"
                   fill="none"
@@ -625,9 +626,10 @@ export default function CustomerInsightsPage() {
               </div>
 
               <button
+                type="button"
                 onClick={exportCustomers}
                 disabled={filteredCustomers.length === 0}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -647,7 +649,8 @@ export default function CustomerInsightsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Table scrolls internally on small screens */}
+          <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead>
                 <tr className="border-b border-[#26364D] bg-[#0D1829]">
@@ -661,7 +664,7 @@ export default function CustomerInsightsPage() {
                   ].map((heading) => (
                     <th
                       key={heading}
-                      className="px-5 py-4 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]"
+                      className="whitespace-nowrap px-5 py-4 text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]"
                     >
                       {heading}
                     </th>
@@ -687,7 +690,7 @@ export default function CustomerInsightsPage() {
                           <div className="min-w-0">
                             <Link
                               href={`/customers/${customer.id}`}
-                              className="font-medium text-[#E8EEF7] transition hover:text-blue-400"
+                              className="whitespace-nowrap font-medium text-[#E8EEF7] transition hover:text-blue-400"
                             >
                               {customer.name}
                             </Link>
@@ -699,27 +702,27 @@ export default function CustomerInsightsPage() {
                         </div>
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-4">
                         <span className="inline-flex min-w-8 items-center justify-center rounded-lg border border-[#26364D] bg-[#0B1220] px-2 py-1 text-xs font-medium text-[#DCE5F1]">
                           {customer.orderCount}
                         </span>
                       </td>
 
-                      <td className="px-5 py-4 font-semibold tabular-nums text-[#E8EEF7]">
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-[#E8EEF7]">
                         {formatINR(customer.lifetimeValue)}
                       </td>
 
-                      <td className="px-5 py-4 tabular-nums text-[#A8B4C7]">
+                      <td className="whitespace-nowrap px-5 py-4 tabular-nums text-[#A8B4C7]">
                         {formatINR(customer.averageOrderValue)}
                       </td>
 
-                      <td className="px-5 py-4 text-[#A8B4C7]">
+                      <td className="whitespace-nowrap px-5 py-4 text-[#A8B4C7]">
                         {formatDate(customer.lastPurchase)}
                       </td>
 
-                      <td className="px-5 py-4">
+                      <td className="whitespace-nowrap px-5 py-4">
                         <span
-                          className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium ${customerSegment.background} ${customerSegment.color}`}
+                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${customerSegment.background} ${customerSegment.color}`}
                         >
                           <span
                             className={`h-1.5 w-1.5 rounded-full ${customerSegment.dot}`}
@@ -761,7 +764,7 @@ export default function CustomerInsightsPage() {
             </table>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#26364D] bg-[#0D1829]/70 px-5 py-3.5">
+          <div className="flex flex-col items-start justify-between gap-2 border-t border-[#26364D] bg-[#0D1829]/70 px-4 py-3.5 sm:flex-row sm:items-center sm:px-5">
             <p className="text-xs text-[#94A3B8]">
               Customer purchase analytics
             </p>
@@ -773,10 +776,10 @@ export default function CustomerInsightsPage() {
         </section>
 
         {/* Bottom navigation */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center">
           <Link
             href="/customers"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/40 hover:bg-[#17243A]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/40 hover:bg-[#17243A] min-[420px]:w-auto"
           >
             <svg
               viewBox="0 0 24 24"
@@ -796,7 +799,7 @@ export default function CustomerInsightsPage() {
 
           <Link
             href="/reports"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB]"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB] min-[420px]:w-auto"
           >
             View reports
             <svg
@@ -903,13 +906,15 @@ function MetricCard({
   };
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition duration-200 hover:border-[#3B82F6]/30 hover:bg-[#142137]">
+    <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition duration-200 hover:border-[#3B82F6]/30 hover:bg-[#142137] sm:p-5">
       <div
         className={`absolute inset-x-0 top-0 h-[2px] ${accents[accent].line} opacity-70`}
       />
 
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-[#A8B4C7]">{label}</p>
+        <p className="min-w-0 text-sm font-medium text-[#A8B4C7]">
+          {label}
+        </p>
 
         <div
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${accents[accent].icon}`}
@@ -927,7 +932,7 @@ function MetricCard({
       </div>
 
       <p
-        className={`mt-5 break-words text-2xl font-semibold tracking-tight ${accents[accent].value}`}
+        className={`mt-5 break-words text-xl font-semibold tracking-tight sm:text-2xl ${accents[accent].value}`}
       >
         {value}
       </p>

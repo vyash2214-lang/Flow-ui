@@ -33,21 +33,11 @@ interface FollowupWithCustomer extends Followup {
 const supabase = createClient();
 
 const inputClass =
-  "w-full rounded-xl border border-[#293950] bg-[#0B1424] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
-
-function getLocalDateString() {
-  const date = new Date();
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
+  "w-full min-w-0 rounded-xl border border-[#293950] bg-[#0B1424] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
 
 function getLocalDateTimeValue(date: Date) {
   const offset = date.getTimezoneOffset();
   const localDate = new Date(date.getTime() - offset * 60 * 1000);
-
   return localDate.toISOString().slice(0, 16);
 }
 
@@ -62,10 +52,12 @@ function formatDate(dateString: string) {
 }
 
 function isOverdue(followup: Followup) {
+  const dueDate = new Date(followup.due_date);
+
   return (
     followup.status === "pending" &&
-    new Date(followup.due_date).getTime() < new Date().getTime() &&
-    new Date(followup.due_date).toDateString() !== new Date().toDateString()
+    dueDate.getTime() < Date.now() &&
+    dueDate.toDateString() !== new Date().toDateString()
   );
 }
 
@@ -470,27 +462,27 @@ export default function FollowupsPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-6 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1500px] space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1500px] min-w-0 space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="min-w-0">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
               Customer Management
             </div>
-            <h1 className="text-3xl font-semibold tracking-tight text-white">
+            <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               Follow-ups
             </h1>
-            <p className="mt-2 text-sm text-[#94A3B8]">
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[#94A3B8]">
               Stay on top of customer conversations, reminders and deadlines.
             </p>
           </div>
 
           <button
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 sm:w-auto"
           >
             <span className="text-lg leading-none">+</span>
             New Follow-up
@@ -499,35 +491,35 @@ export default function FollowupsPage() {
 
         {/* Error */}
         {error && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            <span>{error}</span>
-            <button onClick={loadFollowups} className="font-medium underline">
+          <div className="flex flex-col gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-300 sm:flex-row sm:items-center sm:justify-between">
+            <span className="min-w-0 break-words">{error}</span>
+            <button onClick={loadFollowups} className="shrink-0 self-start font-medium underline sm:self-auto">
               Retry
             </button>
           </div>
         )}
 
         {/* Metrics */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           {metrics.map((metric) => (
             <div
               key={metric.label}
-              className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition hover:border-[#3B506B]"
+              className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition hover:border-[#3B506B] sm:p-5"
             >
-              <div className="flex items-start justify-between">
-                <p className="text-sm font-medium text-[#A8B4C7]">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 text-sm font-medium text-[#A8B4C7]">
                   {metric.label}
                 </p>
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl border text-sm font-semibold ${metricColors[metric.color]}`}
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border text-sm font-semibold sm:h-9 sm:w-9 ${metricColors[metric.color]}`}
                 >
                   {metric.icon}
                 </div>
               </div>
-              <p className="mt-4 text-3xl font-semibold tracking-tight text-white">
+              <p className="mt-3 break-words text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-3xl">
                 {metric.value}
               </p>
-              <p className="mt-2 text-xs text-[#718198]">
+              <p className="mt-2 text-xs leading-5 text-[#718198]">
                 {metric.detail}
               </p>
             </div>
@@ -535,19 +527,19 @@ export default function FollowupsPage() {
         </div>
 
         {/* Task management */}
-        <section className="overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
-          <div className="border-b border-[#26364D] p-5 sm:p-6">
-            <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-              <div>
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
+          <div className="border-b border-[#26364D] p-4 sm:p-6">
+            <div className="flex min-w-0 flex-col justify-between gap-4 lg:flex-row lg:items-center">
+              <div className="min-w-0">
                 <h2 className="text-lg font-semibold text-white">
                   Follow-up Tasks
                 </h2>
-                <p className="mt-1 text-sm text-[#8493A8]">
+                <p className="mt-1 text-sm leading-6 text-[#8493A8]">
                   Manage and track your customer-related activities.
                 </p>
               </div>
 
-              <div className="relative w-full lg:max-w-sm">
+              <div className="relative w-full min-w-0 lg:max-w-sm">
                 <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#718198]">
                   ⌕
                 </span>
@@ -556,35 +548,37 @@ export default function FollowupsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search tasks or customers..."
-                  className="w-full rounded-xl border border-[#293950] bg-[#0B1424] py-3 pl-10 pr-4 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500"
+                  className={`${inputClass} py-3 pl-10 pr-4`}
                 />
               </div>
             </div>
 
             {/* Filters */}
-            <div className="mt-6 flex flex-wrap gap-2">
-              {filters.map((filter) => (
-                <button
-                  key={filter.value}
-                  onClick={() => setActiveFilter(filter.value)}
-                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium transition ${
-                    activeFilter === filter.value
-                      ? "border border-blue-500/30 bg-blue-500/10 text-blue-300"
-                      : "border border-[#293950] bg-[#17243A] text-[#94A3B8] hover:border-[#456080] hover:text-white"
-                  }`}
-                >
-                  {filter.label}
-                  <span
-                    className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+            <div className="-mx-4 mt-5 overflow-x-auto px-4 pb-2 sm:-mx-6 sm:px-6">
+              <div className="flex w-max min-w-full gap-2">
+                {filters.map((filter) => (
+                  <button
+                    key={filter.value}
+                    onClick={() => setActiveFilter(filter.value)}
+                    className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-medium transition ${
                       activeFilter === filter.value
-                        ? "bg-blue-500/15 text-blue-300"
-                        : "bg-[#26364D] text-[#A8B4C7]"
+                        ? "border border-blue-500/30 bg-blue-500/10 text-blue-300"
+                        : "border border-[#293950] bg-[#17243A] text-[#94A3B8] hover:border-[#456080] hover:text-white"
                     }`}
                   >
-                    {filter.count}
-                  </span>
-                </button>
-              ))}
+                    {filter.label}
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] ${
+                        activeFilter === filter.value
+                          ? "bg-blue-500/15 text-blue-300"
+                          : "bg-[#26364D] text-[#A8B4C7]"
+                      }`}
+                    >
+                      {filter.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -597,7 +591,7 @@ export default function FollowupsPage() {
               </p>
             </div>
           ) : filteredFollowups.length === 0 ? (
-            <div className="px-6 py-20 text-center">
+            <div className="px-5 py-16 text-center sm:px-6 sm:py-20">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[#304158] bg-[#17243A] text-xl text-blue-400">
                 ✓
               </div>
@@ -606,7 +600,7 @@ export default function FollowupsPage() {
                   ? "No matching follow-ups"
                   : "No follow-ups yet"}
               </h3>
-              <p className="mt-2 text-sm text-[#8493A8]">
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-[#8493A8]">
                 {search || activeFilter !== "all"
                   ? "Try changing your search or filter."
                   : "Create your first follow-up to keep track of customer tasks."}
@@ -621,7 +615,7 @@ export default function FollowupsPage() {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="w-full min-w-0 overflow-x-auto">
               <table className="w-full min-w-[950px] text-left">
                 <thead>
                   <tr className="border-b border-[#26364D] bg-[#142136] text-xs uppercase tracking-wider text-[#8292A9]">
@@ -734,7 +728,7 @@ export default function FollowupsPage() {
           )}
 
           {!loading && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#26364D] px-5 py-4 text-xs text-[#8493A8] sm:px-6">
+            <div className="flex flex-col gap-2 border-t border-[#26364D] px-4 py-4 text-xs text-[#8493A8] sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <span>
                 Showing {filteredFollowups.length} of {followups.length} follow-ups
               </span>
@@ -749,21 +743,21 @@ export default function FollowupsPage() {
       {/* Create / Edit Modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) closeModal();
           }}
         >
-          <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-[#304158] bg-[#111C2E] shadow-2xl shadow-black/40">
-            <div className="flex items-center justify-between border-b border-[#26364D] px-6 py-5">
-              <div>
+          <div className="my-auto flex max-h-[calc(100dvh-1.5rem)] w-full max-w-xl min-w-0 flex-col overflow-hidden rounded-2xl border border-[#304158] bg-[#111C2E] shadow-2xl shadow-black/40 sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#26364D] px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
                 <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-blue-400">
                   Customer Management
                 </div>
-                <h2 className="text-xl font-semibold text-white">
+                <h2 className="text-lg font-semibold text-white sm:text-xl">
                   {editingFollowup ? "Edit Follow-up" : "Create Follow-up"}
                 </h2>
-                <p className="mt-1 text-sm text-[#8493A8]">
+                <p className="mt-1 text-xs leading-5 text-[#8493A8] sm:text-sm">
                   {editingFollowup
                     ? "Update the details of this task."
                     : "Create a task and assign it to a customer."}
@@ -773,14 +767,14 @@ export default function FollowupsPage() {
               <button
                 onClick={closeModal}
                 disabled={saving}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#304158] text-xl text-[#94A3B8] transition hover:bg-[#1D2E48] hover:text-white disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#304158] text-xl text-[#94A3B8] transition hover:bg-[#1D2E48] hover:text-white disabled:opacity-50"
                 aria-label="Close modal"
               >
                 ×
               </button>
             </div>
 
-            <div className="max-h-[75vh] overflow-y-auto p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-[#C5D0DF]">
@@ -800,7 +794,7 @@ export default function FollowupsPage() {
                     ))}
                   </select>
                   {customers.length === 0 && (
-                    <p className="mt-2 text-xs text-amber-400">
+                    <p className="mt-2 text-xs leading-5 text-amber-400">
                       You need to add a customer before creating a follow-up.
                     </p>
                   )}
@@ -865,7 +859,7 @@ export default function FollowupsPage() {
                 </div>
 
                 {formError && (
-                  <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">
+                  <div className="break-words rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-300">
                     {formError}
                   </div>
                 )}

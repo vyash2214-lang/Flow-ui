@@ -39,7 +39,7 @@ const emptyForm: SupplierForm = {
 };
 
 const inputClass =
-  "w-full rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
 
 const labelClass = "mb-2 block text-sm font-medium text-slate-300";
 
@@ -47,7 +47,7 @@ const cardClass =
   "rounded-2xl border border-[#26364D] bg-[#111C2E] shadow-[0_8px_30px_rgba(0,0,0,0.12)]";
 
 export default function SuppliersPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,11 +92,31 @@ export default function SuppliersPage() {
     }
 
     setLoading(false);
-  }, []);
+  }, [supabase]);
 
   useEffect(() => {
     loadSuppliers();
   }, [loadSuppliers]);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && !saving) {
+        closeModal();
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [modalOpen, saving]);
 
   const filteredSuppliers = useMemo(() => {
     return suppliers.filter((supplier) => {
@@ -282,119 +302,142 @@ export default function SuppliersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
+        <header className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
               Business management
             </div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
               Suppliers
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+
+            <p className="mt-2 break-words text-sm leading-relaxed text-slate-400">
               Manage supplier contacts and business relationships.
             </p>
           </div>
 
           <button
             onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-500"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-500 sm:w-auto"
           >
             <span className="text-lg leading-none">+</span>
             Add supplier
           </button>
-        </div>
+        </header>
 
         {/* Feedback */}
         {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300">
-            <span>!</span>
-            <span>{error}</span>
+          <div
+            role="alert"
+            className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300"
+          >
+            <span className="shrink-0">!</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3.5 text-sm text-emerald-300">
-            <span>✓</span>
-            <span>{success}</span>
+          <div
+            role="status"
+            className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3.5 text-sm text-emerald-300"
+          >
+            <span className="shrink-0">✓</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{success}</span>
           </div>
         )}
 
         {/* Summary cards */}
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className={`${cardClass} p-5`}>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-slate-400">Total suppliers</p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
+        <section className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+          <div className={`${cardClass} min-w-0 p-4 sm:p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 text-sm text-slate-400">
+                Total suppliers
+              </p>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-400">
                 ◈
               </span>
             </div>
-            <p className="mt-4 text-3xl font-semibold tracking-tight">
+
+            <p className="mt-4 text-2xl font-semibold tracking-tight sm:text-3xl">
               {suppliers.length}
             </p>
+
             <p className="mt-1 text-xs text-slate-500">
               Registered suppliers
             </p>
           </div>
 
-          <div className={`${cardClass} p-5`}>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-slate-400">Active suppliers</p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+          <div className={`${cardClass} min-w-0 p-4 sm:p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 text-sm text-slate-400">
+                Active suppliers
+              </p>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
                 ✓
               </span>
             </div>
-            <p className="mt-4 text-3xl font-semibold tracking-tight text-emerald-400">
+
+            <p className="mt-4 text-2xl font-semibold tracking-tight text-emerald-400 sm:text-3xl">
               {activeCount}
             </p>
+
             <p className="mt-1 text-xs text-slate-500">
               Currently active relationships
             </p>
           </div>
 
-          <div className={`${cardClass} p-5`}>
-            <div className="flex items-center justify-between">
-              <p className="text-sm text-slate-400">Inactive suppliers</p>
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-500/10 text-slate-400">
+          <div className={`${cardClass} min-w-0 p-4 sm:p-5`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="min-w-0 text-sm text-slate-400">
+                Inactive suppliers
+              </p>
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-500/10 text-slate-400">
                 ◌
               </span>
             </div>
-            <p className="mt-4 text-3xl font-semibold tracking-tight text-slate-300">
+
+            <p className="mt-4 text-2xl font-semibold tracking-tight text-slate-300 sm:text-3xl">
               {inactiveCount}
             </p>
+
             <p className="mt-1 text-xs text-slate-500">
               Deactivated relationships
             </p>
           </div>
-        </div>
+        </section>
 
         {/* Supplier directory */}
-        <section className={`${cardClass} overflow-hidden`}>
-          <div className="flex flex-col gap-4 border-b border-[#26364D] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-            <div>
+        <section className={`${cardClass} min-w-0 overflow-hidden`}>
+          <div className="flex min-w-0 flex-col gap-4 border-b border-[#26364D] p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
               <h2 className="text-lg font-semibold">
                 Supplier directory
               </h2>
+
               <p className="mt-1 text-sm text-slate-400">
                 {filteredSuppliers.length} supplier
                 {filteredSuppliers.length === 1 ? "" : "s"} found
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1 sm:w-64">
+            <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-[minmax(0,1fr)_160px] lg:w-auto lg:flex">
+              <div className="relative min-w-0 lg:w-64">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500">
                   ⌕
                 </span>
+
                 <input
                   type="text"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="Search suppliers..."
+                  aria-label="Search suppliers"
                   className={`${inputClass} py-2.5 pl-10`}
                 />
               </div>
@@ -402,7 +445,8 @@ export default function SuppliersPage() {
               <select
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
-                className={`${inputClass} py-2.5 sm:w-40`}
+                aria-label="Filter suppliers"
+                className={`${inputClass} py-2.5 lg:w-40`}
               >
                 <option value="all">All suppliers</option>
                 <option value="active">Active</option>
@@ -412,19 +456,21 @@ export default function SuppliersPage() {
           </div>
 
           {loading ? (
-            <div className="flex items-center justify-center gap-3 p-14 text-sm text-slate-400">
-              <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500/20 border-t-blue-500" />
+            <div className="flex items-center justify-center gap-3 p-10 text-sm text-slate-400 sm:p-14">
+              <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-blue-500/20 border-t-blue-500" />
               Loading suppliers...
             </div>
           ) : filteredSuppliers.length === 0 ? (
-            <div className="p-12 text-center">
+            <div className="p-8 text-center sm:p-12">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#30435E] bg-[#17243A] text-2xl text-slate-400">
                 ◈
               </div>
+
               <h3 className="mt-4 font-semibold text-slate-200">
                 No suppliers found
               </h3>
-              <p className="mx-auto mt-2 max-w-sm text-sm text-slate-500">
+
+              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
                 {suppliers.length === 0
                   ? "Add your first supplier to start managing your business relationships."
                   : "Try changing your search term or selected filter."}
@@ -433,14 +479,14 @@ export default function SuppliersPage() {
               {suppliers.length === 0 && (
                 <button
                   onClick={openAddModal}
-                  className="mt-5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+                  className="mt-5 w-full rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 sm:w-auto"
                 >
                   Add your first supplier
                 </button>
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[850px] text-left text-sm">
                 <thead className="bg-[#14233B] text-xs uppercase tracking-wider text-slate-500">
                   <tr>
@@ -448,7 +494,9 @@ export default function SuppliersPage() {
                     <th className="px-5 py-4 font-medium">Contact person</th>
                     <th className="px-5 py-4 font-medium">Contact details</th>
                     <th className="px-5 py-4 font-medium">Status</th>
-                    <th className="px-5 py-4 text-right font-medium">Actions</th>
+                    <th className="px-5 py-4 text-right font-medium">
+                      Actions
+                    </th>
                   </tr>
                 </thead>
 
@@ -463,10 +511,12 @@ export default function SuppliersPage() {
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/15 bg-blue-500/[0.08] text-sm font-semibold text-blue-300">
                             {supplier.name.charAt(0).toUpperCase()}
                           </div>
+
                           <div className="min-w-0">
                             <p className="font-semibold text-slate-200">
                               {supplier.name}
                             </p>
+
                             {supplier.address && (
                               <p className="mt-1 max-w-[220px] truncate text-xs text-slate-500">
                                 {supplier.address}
@@ -488,11 +538,13 @@ export default function SuppliersPage() {
                             {supplier.email}
                           </p>
                         )}
+
                         {supplier.phone && (
                           <p className="mt-1 text-xs text-slate-500">
                             {supplier.phone}
                           </p>
                         )}
+
                         {!supplier.email && !supplier.phone && (
                           <span className="text-slate-600">—</span>
                         )}
@@ -549,34 +601,49 @@ export default function SuppliersPage() {
           )}
 
           {!loading && filteredSuppliers.length > 0 && (
-            <div className="border-t border-[#26364D] px-5 py-3.5 text-xs text-slate-500">
-              Showing {filteredSuppliers.length} of {suppliers.length} suppliers
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#26364D] px-4 py-3.5 text-xs text-slate-500 sm:px-5">
+              <span>
+                Showing {filteredSuppliers.length} of {suppliers.length} suppliers
+              </span>
+              <span className="text-slate-600">
+                Scroll table horizontally to see all columns
+              </span>
             </div>
           )}
         </section>
+
+        <p className="pb-3 text-center text-xs text-slate-600">
+          Flow · Supplier management
+        </p>
       </div>
 
       {/* Add / Edit Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-3 backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-2 backdrop-blur-sm sm:items-center sm:p-5"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
+            if (
+              event.target === event.currentTarget &&
+              !saving
+            ) {
               closeModal();
             }
           }}
         >
-          <div className="my-auto max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#30435E] bg-[#111C2E] shadow-2xl shadow-black/40">
-            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#26364D] bg-[#111C2E] p-5 sm:p-6">
-              <div>
+          <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl min-w-0 flex-col overflow-hidden rounded-2xl border border-[#30435E] bg-[#111C2E] shadow-2xl shadow-black/40 sm:max-h-[calc(100dvh-2.5rem)]">
+            {/* Modal header */}
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#26364D] bg-[#111C2E] p-4 sm:p-6">
+              <div className="min-w-0">
                 <div className="text-xs font-semibold uppercase tracking-wider text-blue-400">
                   Supplier management
                 </div>
-                <h2 className="mt-1 text-xl font-semibold">
+
+                <h2 className="mt-1 text-lg font-semibold sm:text-xl">
                   {editingSupplier ? "Edit supplier" : "Add supplier"}
                 </h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  Enter your supplier's business details.
+
+                <p className="mt-1 text-xs leading-relaxed text-slate-400 sm:text-sm">
+                  Enter your supplier&apos;s business details.
                 </p>
               </div>
 
@@ -584,15 +651,19 @@ export default function SuppliersPage() {
                 onClick={closeModal}
                 disabled={saving}
                 aria-label="Close modal"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#30435E] text-slate-400 transition hover:bg-[#1E3150] hover:text-white disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#30435E] text-slate-400 transition hover:bg-[#1E3150] hover:text-white disabled:opacity-50"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-5 sm:p-6">
-              <div className="grid gap-5 sm:grid-cols-2">
-                <div className="sm:col-span-2">
+            {/* Scrollable form */}
+            <form
+              onSubmit={handleSubmit}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6"
+            >
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5">
+                <div className="min-w-0 sm:col-span-2">
                   <label className={labelClass}>Supplier name *</label>
                   <input
                     required
@@ -605,7 +676,7 @@ export default function SuppliersPage() {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>Contact person</label>
                   <input
                     value={form.contact_person}
@@ -620,7 +691,7 @@ export default function SuppliersPage() {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>Email address</label>
                   <input
                     type="email"
@@ -633,7 +704,7 @@ export default function SuppliersPage() {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>Phone number</label>
                   <input
                     type="tel"
@@ -646,7 +717,7 @@ export default function SuppliersPage() {
                   />
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>Status</label>
                   <select
                     value={form.is_active ? "active" : "inactive"}
@@ -663,7 +734,7 @@ export default function SuppliersPage() {
                   </select>
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className={labelClass}>Address</label>
                   <textarea
                     rows={2}
@@ -676,7 +747,7 @@ export default function SuppliersPage() {
                   />
                 </div>
 
-                <div className="sm:col-span-2">
+                <div className="min-w-0 sm:col-span-2">
                   <label className={labelClass}>Internal notes</label>
                   <textarea
                     rows={3}
@@ -691,17 +762,21 @@ export default function SuppliersPage() {
               </div>
 
               {error && (
-                <div className="mt-5 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-300">
+                <div
+                  role="alert"
+                  className="mt-5 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-300 [overflow-wrap:anywhere]"
+                >
                   {error}
                 </div>
               )}
 
-              <div className="mt-7 flex flex-col-reverse gap-3 border-t border-[#26364D] pt-5 sm:flex-row sm:justify-end">
+              {/* Form actions */}
+              <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#26364D] pt-5 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={closeModal}
                   disabled={saving}
-                  className="rounded-xl border border-[#30435E] px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-[#17243A] disabled:opacity-50"
+                  className="w-full rounded-xl border border-[#30435E] px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-[#17243A] disabled:opacity-50 sm:w-auto"
                 >
                   Cancel
                 </button>
@@ -709,7 +784,7 @@ export default function SuppliersPage() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="w-full rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {saving
                     ? "Saving..."
@@ -722,6 +797,6 @@ export default function SuppliersPage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }

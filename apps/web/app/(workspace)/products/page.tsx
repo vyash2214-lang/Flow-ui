@@ -184,6 +184,8 @@ export default function ProductsPage() {
   }, []);
 
   const closeDialog = () => {
+    if (saving) return;
+
     setDialogOpen(false);
     setEditingProduct(null);
     setForm(emptyForm);
@@ -289,7 +291,10 @@ export default function ProductsPage() {
 
     await loadProducts(userId);
     setSaving(false);
-    closeDialog();
+    setDialogOpen(false);
+    setEditingProduct(null);
+    setForm(emptyForm);
+    setError("");
   };
 
   const lowStockProducts = products.filter(
@@ -513,22 +518,23 @@ export default function ProductsPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-[#E7EDF6]">
-      <main className="min-w-0 px-5 py-8 md:px-8 lg:px-10">
-        <div className="mx-auto max-w-7xl">
+    <div className="min-h-screen min-w-0 bg-[#0B1220] text-[#E7EDF6]">
+      <main className="min-w-0 px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-9">
+        <div className="mx-auto min-w-0 max-w-7xl">
+
           {/* Header */}
-          <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-            <div>
+          <div className="mb-7 flex min-w-0 flex-col justify-between gap-4 sm:mb-8 sm:flex-row sm:items-center">
+            <div className="min-w-0">
               <div className="mb-3 flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
-                <p className="text-[11px] font-semibold tracking-[0.16em] text-blue-400">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
+                <p className="text-[10px] font-semibold tracking-[0.16em] text-blue-400 sm:text-[11px]">
                   INVENTORY MANAGEMENT
                 </p>
               </div>
-              <h1 className="text-3xl font-semibold tracking-tight">
+              <h1 className="text-[28px] font-semibold tracking-tight sm:text-3xl">
                 Products
               </h1>
-              <p className="mt-2 text-sm text-[#94A3B8]">
+              <p className="mt-2 text-sm leading-relaxed text-[#94A3B8]">
                 Manage your product catalogue and inventory.
               </p>
             </div>
@@ -536,7 +542,7 @@ export default function ProductsPage() {
             <button
               type="button"
               onClick={openAddDialog}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/15 transition hover:bg-blue-500"
+              className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-600/15 transition hover:bg-blue-500 sm:w-auto"
             >
               <span className="text-lg leading-none">+</span>
               Add product
@@ -547,15 +553,15 @@ export default function ProductsPage() {
           {!loading &&
             (lowStockProducts.length > 0 ||
               outOfStockProducts.length > 0) && (
-              <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-5 sm:flex-row sm:items-center">
+              <div className="mb-6 flex min-w-0 flex-col gap-3 rounded-2xl border border-amber-500/20 bg-amber-500/[0.06] p-4 sm:flex-row sm:items-center sm:p-5">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/20 bg-amber-500/10 text-lg text-amber-300">
                   !
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1">
                   <p className="font-medium text-amber-200">
                     Inventory attention required
                   </p>
-                  <p className="mt-1 text-sm text-[#94A3B8]">
+                  <p className="mt-1 text-sm leading-relaxed text-[#94A3B8]">
                     {lowStockProducts.length} low-stock product(s) and{" "}
                     {outOfStockProducts.length} out-of-stock product(s).
                   </p>
@@ -568,7 +574,7 @@ export default function ProductsPage() {
                     );
                     table.setPageIndex(0);
                   }}
-                  className="rounded-lg border border-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/10"
+                  className="w-full rounded-lg border border-amber-500/20 px-4 py-2.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/10 sm:w-auto"
                 >
                   View products
                 </button>
@@ -576,7 +582,7 @@ export default function ProductsPage() {
             )}
 
           {/* Summary cards */}
-          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-6 grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             {statCards.map((stat) => {
               const styles: Record<string, string> = {
                 blue: "bg-blue-500/10 text-blue-300 border-blue-500/15",
@@ -598,22 +604,24 @@ export default function ProductsPage() {
               return (
                 <div
                   key={stat.label}
-                  className={`${cardClass} p-5 transition duration-200 hover:border-[#38516F]`}
+                  className={`${cardClass} min-w-0 p-4 transition duration-200 hover:border-[#38516F] sm:p-5`}
                 >
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-[#94A3B8]">{stat.label}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="min-w-0 text-sm text-[#94A3B8]">
+                      {stat.label}
+                    </p>
                     <span
-                      className={`flex h-9 w-9 items-center justify-center rounded-xl border text-sm ${styles[stat.color]}`}
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-sm ${styles[stat.color]}`}
                     >
                       {stat.icon}
                     </span>
                   </div>
                   <p
-                    className={`mt-4 text-2xl font-semibold tracking-tight ${valueStyles[stat.color]}`}
+                    className={`mt-3 break-words text-xl font-semibold tracking-tight sm:mt-4 sm:text-2xl ${valueStyles[stat.color]}`}
                   >
                     {stat.value}
                   </p>
-                  <p className="mt-2 text-xs text-[#64748B]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
                     {stat.description}
                   </p>
                 </div>
@@ -622,31 +630,31 @@ export default function ProductsPage() {
           </div>
 
           {/* Inventory health */}
-          <div className="mb-7 grid gap-4 sm:grid-cols-2">
+          <div className="mb-6 grid min-w-0 gap-3 sm:mb-7 sm:grid-cols-2 sm:gap-4">
             <button
               type="button"
               onClick={() => {
                 setInventoryFilter("low");
                 table.setPageIndex(0);
               }}
-              className={`flex items-center justify-between rounded-2xl border p-5 text-left transition ${
+              className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl border p-4 text-left transition sm:p-5 ${
                 inventoryFilter === "low"
                   ? "border-amber-500/40 bg-amber-500/[0.08]"
                   : "border-[#263951] bg-[#111D30] hover:border-amber-500/30"
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-[#94A3B8]">
                   Low-stock products
                 </p>
                 <p className="mt-2 text-2xl font-semibold text-amber-300">
                   {loading ? "—" : lowStockProducts.length}
                 </p>
-                <p className="mt-1 text-xs text-[#64748B]">
+                <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
                   At or below configured threshold
                 </p>
               </div>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/10 text-xl text-amber-300">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-xl text-amber-300">
                 !
               </span>
             </button>
@@ -657,43 +665,43 @@ export default function ProductsPage() {
                 setInventoryFilter("out");
                 table.setPageIndex(0);
               }}
-              className={`flex items-center justify-between rounded-2xl border p-5 text-left transition ${
+              className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl border p-4 text-left transition sm:p-5 ${
                 inventoryFilter === "out"
                   ? "border-red-500/40 bg-red-500/[0.08]"
                   : "border-[#263951] bg-[#111D30] hover:border-red-500/30"
               }`}
             >
-              <div>
+              <div className="min-w-0">
                 <p className="text-sm text-[#94A3B8]">
                   Out-of-stock products
                 </p>
                 <p className="mt-2 text-2xl font-semibold text-red-300">
                   {loading ? "—" : outOfStockProducts.length}
                 </p>
-                <p className="mt-1 text-xs text-[#64748B]">
+                <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
                   Products with zero available units
                 </p>
               </div>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-500/10 text-xl text-red-300">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-xl text-red-300">
                 ×
               </span>
             </button>
           </div>
 
           {/* Product catalogue */}
-          <div className="overflow-hidden rounded-2xl border border-[#263951] bg-[#111D30] shadow-sm shadow-black/10">
-            <div className="flex flex-col gap-5 border-b border-[#263951] p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#263951] bg-[#111D30] shadow-sm shadow-black/10">
+            <div className="flex min-w-0 flex-col gap-4 border-b border-[#263951] p-4 sm:gap-5 sm:p-5">
+              <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
                   <h2 className="font-semibold text-[#E7EDF6]">
                     Product catalogue
                   </h2>
-                  <p className="mt-1 text-xs text-[#64748B]">
+                  <p className="mt-1 text-xs leading-relaxed text-[#64748B]">
                     Search, filter and manage your inventory.
                   </p>
                 </div>
 
-                <div className="relative w-full sm:max-w-xs">
+                <div className="relative w-full min-w-0 sm:max-w-xs">
                   <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#64748B]">
                     ⌕
                   </span>
@@ -710,7 +718,10 @@ export default function ProductsPage() {
                   {search && (
                     <button
                       type="button"
-                      onClick={() => setSearch("")}
+                      onClick={() => {
+                        setSearch("");
+                        table.setPageIndex(0);
+                      }}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[#64748B] hover:text-[#E7EDF6]"
                       aria-label="Clear search"
                     >
@@ -755,19 +766,19 @@ export default function ProductsPage() {
             </div>
 
             {loading ? (
-              <div className="p-16 text-center">
+              <div className="p-12 text-center sm:p-16">
                 <div className="mx-auto mb-4 h-7 w-7 animate-spin rounded-full border-2 border-[#263951] border-t-blue-500" />
                 <p className="text-sm text-[#94A3B8]">
                   Loading products...
                 </p>
               </div>
             ) : error && !dialogOpen ? (
-              <div className="m-5 rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-sm text-red-300">
+              <div className="m-4 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300 sm:m-5 sm:p-5">
                 {error}
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto">
+                <div className="w-full overflow-x-auto overscroll-x-contain">
                   <table className="w-full min-w-[1050px] text-left">
                     <thead className="bg-[#172840]/70">
                       {table.getHeaderGroups().map((headerGroup) => (
@@ -775,7 +786,7 @@ export default function ProductsPage() {
                           {headerGroup.headers.map((header) => (
                             <th
                               key={header.id}
-                              className="px-6 py-4 text-[10px] font-semibold tracking-[0.13em] text-[#64748B]"
+                              className="whitespace-nowrap px-6 py-4 text-[10px] font-semibold tracking-[0.13em] text-[#64748B]"
                             >
                               {header.isPlaceholder ? null : (
                                 <button
@@ -818,7 +829,7 @@ export default function ProductsPage() {
                             {row.getVisibleCells().map((cell) => (
                               <td
                                 key={cell.id}
-                                className="px-6 py-4 text-sm"
+                                className="whitespace-nowrap px-6 py-4 text-sm"
                               >
                                 {flexRender(
                                   cell.column.columnDef.cell,
@@ -832,7 +843,7 @@ export default function ProductsPage() {
                         <tr>
                           <td
                             colSpan={columns.length}
-                            className="px-6 py-20 text-center"
+                            className="px-4 py-16 text-center sm:px-6 sm:py-20"
                           >
                             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#263951] bg-[#172840] text-xl text-blue-300">
                               ▦
@@ -868,8 +879,8 @@ export default function ProductsPage() {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex flex-col items-center justify-between gap-4 border-t border-[#263951] px-5 py-4 sm:flex-row">
-                  <p className="text-xs text-[#64748B]">
+                <div className="flex min-w-0 flex-col items-center justify-between gap-4 border-t border-[#263951] px-4 py-4 sm:flex-row sm:px-5">
+                  <p className="text-center text-xs text-[#64748B] sm:text-left">
                     Showing{" "}
                     <span className="font-medium text-[#B7C4D6]">
                       {firstItem}–{lastItem}
@@ -881,12 +892,12 @@ export default function ProductsPage() {
                     products
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => table.previousPage()}
                       disabled={!table.getCanPreviousPage()}
-                      className="rounded-lg border border-[#263951] px-3 py-2 text-xs text-[#94A3B8] transition hover:border-blue-500/40 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-30"
+                      className="rounded-lg border border-[#263951] px-2.5 py-2 text-xs text-[#94A3B8] transition hover:border-blue-500/40 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-30 sm:px-3"
                     >
                       Previous
                     </button>
@@ -910,7 +921,7 @@ export default function ProductsPage() {
                       type="button"
                       onClick={() => table.nextPage()}
                       disabled={!table.getCanNextPage()}
-                      className="rounded-lg border border-[#263951] px-3 py-2 text-xs text-[#94A3B8] transition hover:border-blue-500/40 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-30"
+                      className="rounded-lg border border-[#263951] px-2.5 py-2 text-xs text-[#94A3B8] transition hover:border-blue-500/40 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-30 sm:px-3"
                     >
                       Next
                     </button>
@@ -928,7 +939,7 @@ export default function ProductsPage() {
         {/* Add / Edit Product Dialog */}
         {dialogOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#050B16]/80 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#050B16]/80 p-3 backdrop-blur-sm sm:p-4"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) closeDialog();
             }}
@@ -937,20 +948,20 @@ export default function ProductsPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="product-dialog-title"
-              className="my-auto w-full max-w-lg rounded-2xl border border-[#30445F] bg-[#111D30] p-6 shadow-2xl shadow-black/40"
+              className="my-auto max-h-[calc(100dvh-24px)] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#30445F] bg-[#111D30] p-4 shadow-2xl shadow-black/40 sm:max-h-[calc(100dvh-32px)] sm:p-6"
             >
-              <div className="mb-6 flex items-start justify-between">
-                <div>
+              <div className="mb-5 flex items-start justify-between gap-3 sm:mb-6">
+                <div className="min-w-0">
                   <div className="mb-2 text-[10px] font-semibold tracking-[0.15em] text-blue-400">
                     PRODUCT DETAILS
                   </div>
                   <h2
                     id="product-dialog-title"
-                    className="text-xl font-semibold text-[#E7EDF6]"
+                    className="text-lg font-semibold text-[#E7EDF6] sm:text-xl"
                   >
                     {editingProduct ? "Edit product" : "Add product"}
                   </h2>
-                  <p className="mt-1 text-sm text-[#94A3B8]">
+                  <p className="mt-1 text-sm leading-relaxed text-[#94A3B8]">
                     {editingProduct
                       ? "Update this product's information."
                       : "Enter the product details below."}
@@ -960,7 +971,8 @@ export default function ProductsPage() {
                 <button
                   type="button"
                   onClick={closeDialog}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg text-xl text-[#64748B] transition hover:bg-[#172840] hover:text-[#E7EDF6]"
+                  disabled={saving}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xl text-[#64748B] transition hover:bg-[#172840] hover:text-[#E7EDF6] disabled:opacity-40"
                   aria-label="Close dialog"
                 >
                   ×
@@ -1015,7 +1027,7 @@ export default function ProductsPage() {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm font-medium text-[#B7C4D6]">
                       Price (₹)
@@ -1102,11 +1114,12 @@ export default function ProductsPage() {
                   </p>
                 )}
 
-                <div className="flex gap-3 border-t border-[#263951] pt-5">
+                <div className="flex flex-col-reverse gap-3 border-t border-[#263951] pt-5 min-[400px]:flex-row">
                   <button
                     type="button"
                     onClick={closeDialog}
-                    className="flex-1 rounded-xl border border-[#263951] px-4 py-3 text-sm font-medium text-[#94A3B8] transition hover:bg-[#172840] hover:text-[#E7EDF6]"
+                    disabled={saving}
+                    className="flex-1 rounded-xl border border-[#263951] px-4 py-3 text-sm font-medium text-[#94A3B8] transition hover:bg-[#172840] hover:text-[#E7EDF6] disabled:opacity-40"
                   >
                     Cancel
                   </button>

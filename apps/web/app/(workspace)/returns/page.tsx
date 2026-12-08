@@ -8,7 +8,7 @@ const supabase = createClient();
 
 type Order = {
   id: string;
-  order_number: string | null;
+  order_number: string | number | null;
   customer_id: string | null;
   order_date: string;
   status: string;
@@ -85,10 +85,10 @@ const formatDate = (date: string) =>
 const panel = "rounded-2xl border border-[#26364D] bg-[#111C2E]";
 
 const field =
-  "w-full rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-3 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 sm:px-4";
 
 const secondaryButton =
-  "rounded-xl border border-[#33445E] px-4 py-2.5 text-sm font-medium text-[#CBD5E1] transition hover:border-blue-500/50 hover:bg-blue-500/10 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full rounded-xl border border-[#33445E] px-4 py-3 text-sm font-medium text-[#CBD5E1] transition hover:border-blue-500/50 hover:bg-blue-500/10 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5";
 
 function MetricCard({
   label,
@@ -117,23 +117,25 @@ function MetricCard({
   };
 
   return (
-    <div className={`${panel} relative overflow-hidden p-5`}>
+    <div className={`${panel} relative min-w-0 overflow-hidden p-4 sm:p-5`}>
       <div
         className={`absolute left-0 top-5 h-9 w-1 rounded-r-full ${colors[accent].bar}`}
       />
-      <p className="text-sm text-[#94A3B8]">{label}</p>
+      <p className="text-xs text-[#94A3B8] sm:text-sm">{label}</p>
       <p
-        className={`mt-3 break-words text-2xl font-semibold tracking-tight ${colors[accent].text}`}
+        className={`mt-3 break-words text-xl font-semibold tracking-tight sm:text-2xl ${colors[accent].text}`}
       >
         {value}
       </p>
-      <p className="mt-2 text-xs text-[#718198]">{detail}</p>
+      <p className="mt-2 break-words text-[11px] text-[#718198] sm:text-xs">
+        {detail}
+      </p>
     </div>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
+  const normalized = String(status ?? "").toLowerCase();
 
   const style =
     normalized === "refunded" || normalized === "processed"
@@ -142,7 +144,7 @@ function StatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${style}`}
+      className={`inline-flex max-w-full rounded-full border px-3 py-1 text-xs font-medium ${style}`}
     >
       {status}
     </span>
@@ -281,10 +283,9 @@ export default function ReturnsPage() {
     );
   };
 
-  const getOrderLabel = (order: Order) =>
-    order.order_number || order.id.slice(0, 8).toUpperCase();
+  const getOrderLabel = (order: Order): string =>
+    String(order.order_number ?? order.id.slice(0, 8).toUpperCase());
 
-  // Calculate the order total from order_items instead of orders.total_amount.
   const getOrderTotal = (orderId: string) =>
     orderItems
       .filter((item) => item.order_id === orderId)
@@ -326,15 +327,17 @@ export default function ReturnsPage() {
   const filteredReturns = useMemo(() => {
     return returns.filter((record) => {
       const order = orders.find((item) => item.id === record.order_id);
-      const orderLabel = order ? getOrderLabel(order) : record.order_id;
+      const orderLabel = order
+        ? getOrderLabel(order)
+        : String(record.order_id ?? "");
 
       const matchesSearch =
         orderLabel.toLowerCase().includes(search.toLowerCase()) ||
-        record.reason.toLowerCase().includes(search.toLowerCase());
+        String(record.reason ?? "").toLowerCase().includes(search.toLowerCase());
 
       const matchesFilter =
         filter === "all" ||
-        record.status.toLowerCase() === filter.toLowerCase();
+        String(record.status ?? "").toLowerCase() === filter.toLowerCase();
 
       return matchesSearch && matchesFilter;
     });
@@ -508,9 +511,9 @@ export default function ReturnsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0B1220] text-sm text-[#94A3B8]">
+      <div className="flex min-h-[70vh] w-full min-w-0 items-center justify-center overflow-x-hidden bg-[#0B1220] px-4 text-sm text-[#94A3B8]">
         <div className="flex items-center gap-3">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
+          <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
           Loading returns...
         </div>
       </div>
@@ -518,28 +521,28 @@ export default function ReturnsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-6 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
         {/* Header */}
-        <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.15em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+        <header className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-blue-400 sm:text-xs">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
               Order management
             </div>
 
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+            <h1 className="mt-2 break-words text-2xl font-semibold tracking-tight sm:text-3xl">
               Returns & Refunds
             </h1>
 
-            <p className="mt-2 max-w-xl text-sm text-[#94A3B8]">
+            <p className="mt-2 max-w-xl text-sm leading-6 text-[#94A3B8]">
               Manage returned products, refunds and inventory restocking.
             </p>
           </div>
 
           <button
             onClick={openNewReturn}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-500"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-500 sm:w-auto"
           >
             <span className="text-lg leading-none">+</span>
             Process Return
@@ -547,22 +550,22 @@ export default function ReturnsPage() {
         </header>
 
         {error && !showModal && (
-          <div className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
+          <div className="break-words rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
             {error}
           </div>
         )}
 
         {success && (
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-300">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500/15">
+          <div className="flex min-w-0 items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15">
               ✓
             </span>
-            {success}
+            <span className="min-w-0 break-words">{success}</span>
           </div>
         )}
 
         {/* Metrics */}
-        <section>
+        <section className="min-w-0">
           <div className="mb-4">
             <h2 className="text-base font-semibold">Returns overview</h2>
             <p className="mt-1 text-xs text-[#718198]">
@@ -570,7 +573,7 @@ export default function ReturnsPage() {
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 lg:grid-cols-3 sm:gap-4">
             <MetricCard
               label="Total Returns"
               value={returns.length.toString()}
@@ -600,27 +603,27 @@ export default function ReturnsPage() {
         </section>
 
         {/* Return history */}
-        <section className={`${panel} overflow-hidden`}>
-          <div className="flex flex-col gap-4 border-b border-[#26364D] p-5 lg:flex-row lg:items-center lg:justify-between">
-            <div>
+        <section className={`${panel} min-w-0 overflow-hidden`}>
+          <div className="flex min-w-0 flex-col gap-4 border-b border-[#26364D] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
               <h2 className="font-semibold">Return history</h2>
               <p className="mt-1 text-sm text-[#94A3B8]">
                 Review previously processed returns.
               </p>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_160px] lg:w-auto lg:flex">
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search order or reason..."
-                className={`${field} sm:w-64`}
+                className={`${field} lg:w-64`}
               />
 
               <select
                 value={filter}
                 onChange={(event) => setFilter(event.target.value)}
-                className={`${field} sm:w-40`}
+                className={`${field} lg:w-40`}
               >
                 <option value="all">All returns</option>
                 <option value="processed">Processed</option>
@@ -629,7 +632,7 @@ export default function ReturnsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-b border-[#26364D]/70 px-5 py-3">
+          <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[#26364D]/70 px-4 py-3 sm:px-5">
             <p className="text-xs text-[#718198]">
               Showing{" "}
               <span className="font-medium text-[#CBD5E1]">
@@ -640,7 +643,7 @@ export default function ReturnsPage() {
           </div>
 
           {filteredReturns.length === 0 ? (
-            <div className="px-5 py-16 text-center">
+            <div className="px-4 py-14 text-center sm:px-5 sm:py-16">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#26364D] bg-[#17243A] text-xl text-[#94A3B8]">
                 ↩
               </div>
@@ -652,14 +655,14 @@ export default function ReturnsPage() {
               </p>
               <button
                 onClick={openNewReturn}
-                className="mt-5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500"
+                className="mt-5 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500 sm:w-auto"
               >
                 Process a return
               </button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
+            <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-[800px] text-left text-sm">
                 <thead className="bg-[#0D1829] text-[11px] font-semibold uppercase tracking-wider text-[#718198]">
                   <tr>
                     <th className="px-5 py-4">Order</th>
@@ -726,7 +729,7 @@ export default function ReturnsPage() {
                         <td className="px-5 py-4 text-right">
                           <button
                             onClick={() => setShowDetails(record)}
-                            className="rounded-lg px-3 py-1.5 text-xs font-medium text-blue-400 transition hover:bg-blue-500/10 hover:text-blue-300"
+                            className="whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium text-blue-400 transition hover:bg-blue-500/10 hover:text-blue-300"
                           >
                             View details →
                           </button>
@@ -744,20 +747,20 @@ export default function ReturnsPage() {
       {/* Create return modal */}
       {showModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm sm:p-5"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-5"
           onClick={(event) => {
             if (event.target === event.currentTarget && !saving) {
               setShowModal(false);
             }
           }}
         >
-          <div className="my-auto flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[#33445E] bg-[#111C2E] shadow-2xl shadow-black/40">
-            <div className="flex shrink-0 items-center justify-between border-b border-[#26364D] p-5 sm:p-6">
-              <div>
-                <h2 className="text-xl font-semibold">
+          <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-3xl min-w-0 flex-col overflow-hidden rounded-2xl border border-[#33445E] bg-[#111C2E] shadow-2xl shadow-black/40 sm:max-h-[calc(100dvh-2.5rem)]">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#26364D] p-4 sm:items-center sm:p-6">
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold sm:text-xl">
                   Process a return
                 </h2>
-                <p className="mt-1 text-sm text-[#94A3B8]">
+                <p className="mt-1 text-xs leading-5 text-[#94A3B8] sm:text-sm">
                   Select an order and specify the returned quantities.
                 </p>
               </div>
@@ -766,27 +769,27 @@ export default function ReturnsPage() {
                 onClick={() => setShowModal(false)}
                 disabled={saving}
                 aria-label="Close modal"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#26364D] text-xl text-[#94A3B8] transition hover:bg-[#1B2A40] hover:text-white disabled:opacity-50"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#26364D] text-xl text-[#94A3B8] transition hover:bg-[#1B2A40] hover:text-white disabled:opacity-50"
               >
                 ×
               </button>
             </div>
 
-            <div className="space-y-6 overflow-y-auto p-5 sm:p-6">
+            <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:space-y-6 sm:p-6">
               {error && (
-                <div className="rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-300">
+                <div className="break-words rounded-xl border border-red-500/25 bg-red-500/10 p-3 text-sm text-red-300">
                   {error}
                 </div>
               )}
 
               {/* Order selection */}
-              <div>
+              <div className="min-w-0">
                 <h3 className="mb-3 text-sm font-semibold text-[#E8EEF7]">
                   Order information
                 </h3>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label className="mb-2 block text-xs font-medium text-[#94A3B8]">
                       Select order
                     </label>
@@ -808,7 +811,7 @@ export default function ReturnsPage() {
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-2 block text-xs font-medium text-[#94A3B8]">
                       Return date
                     </label>
@@ -825,22 +828,22 @@ export default function ReturnsPage() {
               </div>
 
               {selectedOrder && (
-                <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4">
-                  <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                    <div>
-                      <p className="text-sm font-semibold text-[#E8EEF7]">
+                <div className="min-w-0 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4">
+                  <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-[#E8EEF7]">
                         Order {getOrderLabel(selectedOrder)}
                       </p>
-                      <p className="mt-1 text-xs text-[#94A3B8]">
+                      <p className="mt-1 break-words text-xs text-[#94A3B8]">
                         {getCustomerName(selectedOrder.customer_id)} ·{" "}
                         {formatDate(selectedOrder.order_date)}
                       </p>
                     </div>
-                    <div className="sm:text-right">
+                    <div className="min-w-0 sm:text-right">
                       <p className="text-xs text-[#94A3B8]">
                         Original order value
                       </p>
-                      <p className="mt-1 font-semibold text-blue-300">
+                      <p className="mt-1 break-words font-semibold text-blue-300">
                         {formatCurrency(
                           getOrderTotal(selectedOrder.id),
                           selectedOrder.currency_code || "INR"
@@ -852,13 +855,13 @@ export default function ReturnsPage() {
               )}
 
               {/* Return products */}
-              <div>
-                <div className="mb-3 flex items-center justify-between">
+              <div className="min-w-0">
+                <div className="mb-3 flex items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold text-[#E8EEF7]">
                     Products to return
                   </h3>
                   {selectedItems.length > 0 && (
-                    <span className="text-xs text-[#718198]">
+                    <span className="shrink-0 text-xs text-[#718198]">
                       {selectedItems.length} products
                     </span>
                   )}
@@ -866,17 +869,17 @@ export default function ReturnsPage() {
 
                 {orderItemsLoading ? (
                   <div className="flex items-center justify-center gap-3 rounded-xl border border-[#26364D] p-8 text-sm text-[#94A3B8]">
-                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
+                    <span className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
                     Loading order items...
                   </div>
                 ) : !selectedOrderId ? (
-                  <div className="rounded-xl border border-dashed border-[#33445E] bg-[#0D1829] p-8 text-center">
+                  <div className="rounded-xl border border-dashed border-[#33445E] bg-[#0D1829] p-6 text-center sm:p-8">
                     <p className="text-sm text-[#94A3B8]">
                       Select an order to view its products.
                     </p>
                   </div>
                 ) : selectedItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#33445E] bg-[#0D1829] p-8 text-center">
+                  <div className="rounded-xl border border-dashed border-[#33445E] bg-[#0D1829] p-6 text-center sm:p-8">
                     <p className="text-sm text-[#94A3B8]">
                       This order has no items.
                     </p>
@@ -890,11 +893,11 @@ export default function ReturnsPage() {
                       return (
                         <div
                           key={item.orderItemId}
-                          className="rounded-xl border border-[#26364D] bg-[#0D1829] p-4"
+                          className="min-w-0 rounded-xl border border-[#26364D] bg-[#0D1829] p-3 sm:p-4"
                         >
-                          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                          <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
                             <div className="min-w-0">
-                              <p className="font-medium text-[#E8EEF7]">
+                              <p className="break-words font-medium text-[#E8EEF7]">
                                 {item.productName}
                               </p>
 
@@ -920,7 +923,7 @@ export default function ReturnsPage() {
                               </p>
                             </div>
 
-                            <div className="w-full sm:w-32">
+                            <div className="w-full min-w-0 sm:w-32 sm:shrink-0">
                               <label className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
                                 Return quantity
                               </label>
@@ -944,7 +947,7 @@ export default function ReturnsPage() {
                           </div>
 
                           <div className="mt-4 border-t border-[#26364D] pt-3">
-                            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#A8B4C7]">
+                            <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-5 text-[#A8B4C7] sm:text-sm">
                               <input
                                 type="checkbox"
                                 checked={item.restock}
@@ -953,9 +956,11 @@ export default function ReturnsPage() {
                                     restock: event.target.checked,
                                   })
                                 }
-                                className="h-4 w-4 rounded border-[#33445E] accent-blue-500"
+                                className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#33445E] accent-blue-500"
                               />
-                              Add returned quantity back to inventory
+                              <span>
+                                Add returned quantity back to inventory
+                              </span>
                             </label>
                           </div>
                         </div>
@@ -966,13 +971,13 @@ export default function ReturnsPage() {
               </div>
 
               {/* Reason and notes */}
-              <div>
+              <div className="min-w-0">
                 <h3 className="mb-3 text-sm font-semibold text-[#E8EEF7]">
                   Return details
                 </h3>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
+                <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="min-w-0">
                     <label className="mb-2 block text-xs font-medium text-[#94A3B8]">
                       Return reason
                     </label>
@@ -990,7 +995,7 @@ export default function ReturnsPage() {
                     </select>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="mb-2 block text-xs font-medium text-[#94A3B8]">
                       Notes (optional)
                     </label>
@@ -1005,18 +1010,18 @@ export default function ReturnsPage() {
               </div>
 
               {/* Refund summary */}
-              <div className="rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4">
-                <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <div>
+              <div className="min-w-0 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4">
+                <div className="flex min-w-0 flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-[#CBD5E1]">
                       Calculated refund
                     </p>
-                    <p className="mt-1 text-xs text-[#718198]">
+                    <p className="mt-1 text-xs leading-5 text-[#718198]">
                       Based on the original selling price of selected items.
                     </p>
                   </div>
 
-                  <p className="text-2xl font-semibold tracking-tight text-blue-300">
+                  <p className="break-words text-xl font-semibold tracking-tight text-blue-300 sm:text-2xl">
                     {formatCurrency(
                       refundTotal,
                       selectedOrder?.currency_code || "INR"
@@ -1026,7 +1031,7 @@ export default function ReturnsPage() {
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-col-reverse justify-end gap-3 border-t border-[#26364D] bg-[#0D1829] p-5 sm:flex-row sm:p-6">
+            <div className="flex shrink-0 flex-col-reverse justify-end gap-2 border-t border-[#26364D] bg-[#0D1829] p-4 sm:flex-row sm:gap-3 sm:p-6">
               <button
                 onClick={() => setShowModal(false)}
                 disabled={saving}
@@ -1038,7 +1043,7 @@ export default function ReturnsPage() {
               <button
                 onClick={handleSubmit}
                 disabled={saving || orderItemsLoading}
-                className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 {saving ? "Processing..." : "Confirm Return"}
               </button>
@@ -1050,16 +1055,16 @@ export default function ReturnsPage() {
       {/* Return details modal */}
       {showDetails && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-2 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={(event) => {
             if (event.target === event.currentTarget) {
               setShowDetails(null);
             }
           }}
         >
-          <div className="my-auto w-full max-w-xl overflow-hidden rounded-2xl border border-[#33445E] bg-[#111C2E] shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#26364D] p-5">
-              <div>
+          <div className="my-auto flex max-h-[calc(100dvh-1rem)] w-full min-w-0 max-w-xl flex-col overflow-hidden rounded-2xl border border-[#33445E] bg-[#111C2E] shadow-2xl sm:max-h-[calc(100dvh-2rem)]">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#26364D] p-4 sm:items-center sm:p-5">
+              <div className="min-w-0">
                 <h2 className="text-lg font-semibold">
                   Return details
                 </h2>
@@ -1071,17 +1076,17 @@ export default function ReturnsPage() {
               <button
                 onClick={() => setShowDetails(null)}
                 aria-label="Close details"
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#26364D] text-xl text-[#94A3B8] transition hover:bg-[#1B2A40] hover:text-white"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#26364D] text-xl text-[#94A3B8] transition hover:bg-[#1B2A40] hover:text-white"
               >
                 ×
               </button>
             </div>
 
-            <div className="max-h-[70vh] space-y-5 overflow-y-auto p-5">
+            <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-5">
               <div className="space-y-4">
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-[#94A3B8]">Order</span>
-                  <span className="text-right font-medium">
+                <div className="flex min-w-0 justify-between gap-4 text-sm">
+                  <span className="shrink-0 text-[#94A3B8]">Order</span>
+                  <span className="min-w-0 break-words text-right font-medium">
                     {(() => {
                       const order = orders.find(
                         (order) => order.id === showDetails.order_id
@@ -1091,18 +1096,22 @@ export default function ReturnsPage() {
                   </span>
                 </div>
 
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-[#94A3B8]">Return date</span>
-                  <span>{formatDate(showDetails.return_date)}</span>
+                <div className="flex min-w-0 justify-between gap-4 text-sm">
+                  <span className="shrink-0 text-[#94A3B8]">Return date</span>
+                  <span className="text-right">
+                    {formatDate(showDetails.return_date)}
+                  </span>
                 </div>
 
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-[#94A3B8]">Reason</span>
-                  <span className="text-right">{showDetails.reason}</span>
+                <div className="flex min-w-0 justify-between gap-4 text-sm">
+                  <span className="shrink-0 text-[#94A3B8]">Reason</span>
+                  <span className="min-w-0 break-words text-right">
+                    {showDetails.reason}
+                  </span>
                 </div>
 
-                <div className="flex justify-between gap-4 text-sm">
-                  <span className="text-[#94A3B8]">Status</span>
+                <div className="flex min-w-0 justify-between gap-4 text-sm">
+                  <span className="shrink-0 text-[#94A3B8]">Status</span>
                   <StatusBadge status={showDetails.status} />
                 </div>
               </div>
@@ -1115,19 +1124,19 @@ export default function ReturnsPage() {
                 {getReturnItems(showDetails.id).map((item) => (
                   <div
                     key={item.id}
-                    className="flex justify-between gap-4 border-b border-[#26364D]/70 py-3 last:border-0"
+                    className="flex min-w-0 justify-between gap-3 border-b border-[#26364D]/70 py-3 last:border-0 sm:gap-4"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#E8EEF7]">
+                      <p className="break-words text-sm font-medium text-[#E8EEF7]">
                         {item.product_name}
                       </p>
-                      <p className="mt-1 text-xs text-[#718198]">
+                      <p className="mt-1 text-xs leading-5 text-[#718198]">
                         Quantity: {item.quantity} ·{" "}
                         {item.restock ? "Restocked" : "Not restocked"}
                       </p>
                     </div>
 
-                    <p className="shrink-0 text-sm font-medium text-[#CBD5E1]">
+                    <p className="shrink-0 text-right text-xs font-medium text-[#CBD5E1] sm:text-sm">
                       {formatCurrency(
                         Number(item.line_refund),
                         getCurrency(showDetails.order_id)
@@ -1138,21 +1147,21 @@ export default function ReturnsPage() {
               </div>
 
               {showDetails.notes && (
-                <div className="rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
+                <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
                   <p className="text-xs font-medium text-[#94A3B8]">
                     Notes
                   </p>
-                  <p className="mt-2 text-sm text-[#CBD5E1]">
+                  <p className="mt-2 break-words text-sm leading-6 text-[#CBD5E1]">
                     {showDetails.notes}
                   </p>
                 </div>
               )}
 
-              <div className="flex items-center justify-between rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4">
+              <div className="flex min-w-0 flex-col justify-between gap-2 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] p-4 min-[390px]:flex-row min-[390px]:items-center">
                 <span className="text-sm font-medium text-[#CBD5E1]">
                   Total refund
                 </span>
-                <span className="text-xl font-semibold text-blue-300">
+                <span className="break-words text-xl font-semibold text-blue-300">
                   {formatCurrency(
                     Number(showDetails.refund_amount),
                     getCurrency(showDetails.order_id)
@@ -1161,7 +1170,7 @@ export default function ReturnsPage() {
               </div>
             </div>
 
-            <div className="border-t border-[#26364D] p-5">
+            <div className="shrink-0 border-t border-[#26364D] p-4 sm:p-5">
               <button
                 onClick={() => setShowDetails(null)}
                 className="w-full rounded-xl border border-[#33445E] py-3 text-sm font-medium text-[#CBD5E1] transition hover:bg-[#1B2A40]"

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -43,10 +42,10 @@ function formatMonth(dateString: string) {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
 
 const cardClass =
-  "rounded-2xl border border-[#26364D] bg-[#111C2E] shadow-[0_8px_30px_rgba(0,0,0,0.12)]";
+  "min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] shadow-[0_8px_30px_rgba(0,0,0,0.12)]";
 
 export default function SalesGoalsPage() {
   const [targets, setTargets] = useState<SalesTarget[]>([]);
@@ -216,9 +215,9 @@ export default function SalesGoalsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0B1220] text-sm text-slate-400">
+      <div className="flex min-h-screen w-full min-w-0 items-center justify-center overflow-x-hidden bg-[#0B1220] px-4 text-sm text-slate-400">
         <div className="flex items-center gap-3">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500/20 border-t-blue-500" />
+          <div className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-blue-500/20 border-t-blue-500" />
           Loading sales goals...
         </div>
       </div>
@@ -226,77 +225,86 @@ export default function SalesGoalsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-          <div>
+        <header className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
               Performance
             </div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
               Sales Goals
             </h1>
-            <p className="mt-2 text-sm text-slate-400">
+
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
               Set revenue targets and track your business performance.
             </p>
           </div>
 
           <button
             onClick={loadData}
-            className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#30435E] bg-[#14233B] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:border-blue-500/50 hover:bg-[#1A2B45] hover:text-white"
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#30435E] bg-[#14233B] px-4 py-3 text-sm font-medium text-slate-300 transition hover:border-blue-500/50 hover:bg-[#1A2B45] hover:text-white sm:w-auto sm:py-2.5"
           >
             <span className="text-base">↻</span>
             Refresh data
           </button>
-        </div>
+        </header>
 
         {/* Feedback */}
         {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300">
-            <span className="mt-0.5">!</span>
-            {error}
+          <div className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300">
+            <span className="mt-0.5 shrink-0">!</span>
+            <span className="min-w-0 break-words">{error}</span>
           </div>
         )}
 
         {success && (
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3.5 text-sm text-emerald-300">
-            <span className="mt-0.5">✓</span>
-            {success}
+          <div className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3.5 text-sm text-emerald-300">
+            <span className="shrink-0">✓</span>
+            <span className="min-w-0 break-words">{success}</span>
           </div>
         )}
 
-        {/* Period selector */}
-        <section className={`${cardClass} p-5 sm:p-6`}>
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div>
+        {/* Period selector and metrics */}
+        <section className={`${cardClass} p-4 sm:p-6`}>
+          <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="min-w-0">
               <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                 Selected period
               </p>
-              <h2 className="mt-1.5 text-xl font-semibold">
+              <h2 className="mt-1.5 break-words text-xl font-semibold">
                 {formatMonth(selectedMonth)}
               </h2>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex w-full items-center gap-2 sm:w-auto">
               <button
                 onClick={() => changeMonth(-1)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#30435E] bg-[#17243A] text-lg text-slate-300 transition hover:border-blue-500/50 hover:text-white"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#30435E] bg-[#17243A] text-lg text-slate-300 transition hover:border-blue-500/50 hover:text-white"
                 aria-label="Previous month"
               >
                 ←
               </button>
+
               <button
-                onClick={() => setSelectedMonth(getMonthDate(new Date()))}
-                className="rounded-xl border border-[#30435E] bg-[#17243A] px-4 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-500/50 hover:text-white"
+                onClick={() => {
+                  setSelectedMonth(getMonthDate(new Date()));
+                  setTargetInput("");
+                  setError("");
+                  setSuccess("");
+                }}
+                className="min-w-0 flex-1 rounded-xl border border-[#30435E] bg-[#17243A] px-3 py-2.5 text-xs font-medium text-slate-300 transition hover:border-blue-500/50 hover:text-white sm:flex-none sm:px-4"
               >
                 This month
               </button>
+
               <button
                 onClick={() => changeMonth(1)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#30435E] bg-[#17243A] text-lg text-slate-300 transition hover:border-blue-500/50 hover:text-white"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#30435E] bg-[#17243A] text-lg text-slate-300 transition hover:border-blue-500/50 hover:text-white"
                 aria-label="Next month"
               >
                 →
@@ -305,17 +313,17 @@ export default function SalesGoalsPage() {
           </div>
 
           {/* Metrics */}
-          <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.055] p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-400">
+          <div className="mt-5 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4 sm:mt-6">
+            <div className="min-w-0 rounded-xl border border-blue-500/15 bg-blue-500/[0.055] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-xs font-medium text-slate-400">
                   Revenue achieved
                 </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
                   ↗
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight text-blue-300">
+              <p className="mt-4 break-words text-xl font-semibold tracking-tight text-blue-300 sm:text-2xl [overflow-wrap:anywhere]">
                 {formatCurrency(actualRevenue)}
               </p>
               <p className="mt-1.5 text-xs text-slate-500">
@@ -323,16 +331,16 @@ export default function SalesGoalsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#26364D] bg-[#14233B] p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-400">
+            <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#14233B] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-xs font-medium text-slate-400">
                   Monthly target
                 </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-500/10 text-purple-400">
                   ◎
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight">
+              <p className="mt-4 break-words text-xl font-semibold tracking-tight sm:text-2xl [overflow-wrap:anywhere]">
                 {formatCurrency(revenueTarget)}
               </p>
               <p className="mt-1.5 text-xs text-slate-500">
@@ -340,16 +348,16 @@ export default function SalesGoalsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#26364D] bg-[#14233B] p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-400">
+            <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#14233B] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-xs font-medium text-slate-400">
                   Remaining
                 </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
                   ◷
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight">
+              <p className="mt-4 break-words text-xl font-semibold tracking-tight sm:text-2xl [overflow-wrap:anywhere]">
                 {formatCurrency(remaining)}
               </p>
               <p className="mt-1.5 text-xs text-slate-500">
@@ -359,25 +367,27 @@ export default function SalesGoalsPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#26364D] bg-[#14233B] p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-slate-400">
+            <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#14233B] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-xs font-medium text-slate-400">
                   Achievement
                 </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400">
                   %
                 </span>
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight">
+              <p className="mt-4 break-words text-xl font-semibold tracking-tight sm:text-2xl">
                 {achievement.toFixed(1)}%
               </p>
-              <p className={`mt-1.5 text-xs ${
-                revenueChange === null
-                  ? "text-slate-500"
-                  : revenueChange >= 0
-                  ? "text-emerald-400"
-                  : "text-red-400"
-              }`}>
+              <p
+                className={`mt-1.5 break-words text-xs ${
+                  revenueChange === null
+                    ? "text-slate-500"
+                    : revenueChange >= 0
+                    ? "text-emerald-400"
+                    : "text-red-400"
+                }`}
+              >
                 {revenueChange === null
                   ? "No previous month comparison"
                   : `${revenueChange >= 0 ? "+" : ""}${revenueChange.toFixed(
@@ -388,35 +398,43 @@ export default function SalesGoalsPage() {
           </div>
 
           {/* Main progress */}
-          <div className="mt-7 rounded-xl border border-[#26364D] bg-[#0E192A] p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
+          <div className="mt-5 min-w-0 rounded-xl border border-[#26364D] bg-[#0E192A] p-4 sm:mt-7 sm:p-5">
+            <div className="mb-4 flex min-w-0 flex-col justify-between gap-3 min-[420px]:flex-row min-[420px]:items-center">
+              <div className="min-w-0">
                 <h3 className="text-sm font-semibold">Target progress</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
                   Revenue performance for {formatMonth(selectedMonth)}
                 </p>
               </div>
-              <span className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-sm font-semibold text-blue-300">
+
+              <span className="self-start rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-sm font-semibold text-blue-300 min-[420px]:shrink-0">
                 {achievement.toFixed(1)}%
               </span>
             </div>
 
-            <div className="h-3 overflow-hidden rounded-full bg-[#26364D]">
+            <div className="h-3 w-full overflow-hidden rounded-full bg-[#26364D]">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-blue-600 to-blue-400 shadow-[0_0_14px_rgba(59,130,246,0.25)] transition-all duration-700"
                 style={{ width: `${progress}%` }}
               />
             </div>
 
-            <div className="mt-3 flex justify-between gap-3 text-xs text-slate-500">
-              <span>{formatCurrency(actualRevenue)} achieved</span>
-              <span>{formatCurrency(revenueTarget)} target</span>
+            <div className="mt-3 flex flex-wrap justify-between gap-x-4 gap-y-2 text-xs text-slate-500">
+              <span className="break-words">
+                {formatCurrency(actualRevenue)} achieved
+              </span>
+              <span className="break-words">
+                {formatCurrency(revenueTarget)} target
+              </span>
             </div>
 
             {revenueTarget > 0 && actualRevenue >= revenueTarget && (
-              <div className="mt-4 flex items-center gap-2 text-sm text-emerald-400">
-                <span>✓</span>
-                Congratulations! You have achieved your monthly revenue target.
+              <div className="mt-4 flex items-start gap-2 text-sm text-emerald-400">
+                <span className="shrink-0">✓</span>
+                <span>
+                  Congratulations! You have achieved your monthly revenue
+                  target.
+                </span>
               </div>
             )}
 
@@ -429,12 +447,13 @@ export default function SalesGoalsPage() {
         </section>
 
         {/* Target configuration and summary */}
-        <section className="grid gap-5 lg:grid-cols-2">
-          <div className={`${cardClass} p-5 sm:p-6`}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
+        <section className="grid min-w-0 gap-5 lg:grid-cols-2">
+          {/* Set target */}
+          <div className={`${cardClass} p-4 sm:p-6`}>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="text-lg font-semibold">Set monthly target</h2>
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm leading-relaxed text-slate-400">
                   Configure a revenue goal for {formatMonth(selectedMonth)}.
                 </p>
               </div>
@@ -447,6 +466,7 @@ export default function SalesGoalsPage() {
               <label className="mb-2 block text-sm font-medium text-slate-300">
                 Revenue target (INR)
               </label>
+
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-500">
                   ₹
@@ -465,7 +485,8 @@ export default function SalesGoalsPage() {
                   className={`${inputClass} pl-9`}
                 />
               </div>
-              <p className="mt-2 text-xs text-slate-500">
+
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
                 Enter the total revenue you want to achieve this month.
               </p>
             </div>
@@ -483,25 +504,26 @@ export default function SalesGoalsPage() {
             </button>
 
             {selectedTarget && (
-              <p className="mt-3 text-center text-xs text-slate-500">
+              <p className="mt-3 break-words text-center text-xs text-slate-500">
                 Current target: {formatCurrency(revenueTarget)}
               </p>
             )}
           </div>
 
-          <div className={`${cardClass} p-5 sm:p-6`}>
-            <div>
+          {/* Performance summary */}
+          <div className={`${cardClass} p-4 sm:p-6`}>
+            <div className="min-w-0">
               <h2 className="text-lg font-semibold">Performance summary</h2>
-              <p className="mt-1 text-sm text-slate-400">
+              <p className="mt-1 text-sm leading-relaxed text-slate-400">
                 Revenue breakdown for {formatMonth(selectedMonth)}.
               </p>
             </div>
 
-            <div className="mt-7 space-y-6">
+            <div className="mt-6 space-y-6 sm:mt-7">
               <div>
-                <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="text-slate-400">Revenue achieved</span>
-                  <span className="font-medium text-slate-200">
+                  <span className="break-words font-medium text-slate-200">
                     {formatCurrency(actualRevenue)}
                   </span>
                 </div>
@@ -514,9 +536,9 @@ export default function SalesGoalsPage() {
               </div>
 
               <div>
-                <div className="mb-2 flex items-center justify-between gap-3 text-sm">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="text-slate-400">Remaining target</span>
-                  <span className="font-medium text-slate-200">
+                  <span className="break-words font-medium text-slate-200">
                     {formatCurrency(remaining)}
                   </span>
                 </div>
@@ -536,27 +558,32 @@ export default function SalesGoalsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 border-t border-[#26364D] pt-5">
-                <div>
+              <div className="flex min-w-0 flex-col justify-between gap-4 border-t border-[#26364D] pt-5 min-[420px]:flex-row min-[420px]:items-center">
+                <div className="min-w-0">
                   <p className="text-xs text-slate-500">
                     Previous month revenue
                   </p>
-                  <p className="mt-1.5 text-xl font-semibold">
+                  <p className="mt-1.5 break-words text-xl font-semibold [overflow-wrap:anywhere]">
                     {formatCurrency(previousRevenue)}
                   </p>
                 </div>
-                <div className="text-right">
+
+                <div className="min-w-0 min-[420px]:text-right">
                   <p className="text-xs text-slate-500">Month-over-month</p>
-                  <p className={`mt-1.5 text-sm font-semibold ${
-                    revenueChange === null
-                      ? "text-slate-400"
-                      : revenueChange >= 0
-                      ? "text-emerald-400"
-                      : "text-red-400"
-                  }`}>
+                  <p
+                    className={`mt-1.5 text-sm font-semibold ${
+                      revenueChange === null
+                        ? "text-slate-400"
+                        : revenueChange >= 0
+                        ? "text-emerald-400"
+                        : "text-red-400"
+                    }`}
+                  >
                     {revenueChange === null
                       ? "—"
-                      : `${revenueChange >= 0 ? "+" : ""}${revenueChange.toFixed(1)}%`}
+                      : `${revenueChange >= 0 ? "+" : ""}${revenueChange.toFixed(
+                          1
+                        )}%`}
                   </p>
                 </div>
               </div>
@@ -566,7 +593,7 @@ export default function SalesGoalsPage() {
 
         {/* Target history */}
         <section className={`${cardClass} overflow-hidden`}>
-          <div className="border-b border-[#26364D] p-5 sm:p-6">
+          <div className="border-b border-[#26364D] p-4 sm:p-6">
             <h2 className="text-lg font-semibold">Target history</h2>
             <p className="mt-1 text-sm text-slate-400">
               Review targets saved for previous months.
@@ -574,7 +601,7 @@ export default function SalesGoalsPage() {
           </div>
 
           {monthlyHistory.length === 0 ? (
-            <div className="p-12 text-center">
+            <div className="p-8 text-center sm:p-12">
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#30435E] bg-[#17243A] text-xl text-slate-400">
                 ◎
               </div>
@@ -586,7 +613,7 @@ export default function SalesGoalsPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[650px] text-left text-sm">
                 <thead className="bg-[#14233B] text-xs uppercase tracking-wider text-slate-500">
                   <tr>
@@ -599,6 +626,7 @@ export default function SalesGoalsPage() {
                     </th>
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-[#26364D]">
                   {monthlyHistory.map((target) => {
                     const monthRevenue = orders
@@ -639,12 +667,15 @@ export default function SalesGoalsPage() {
                             )}
                           </div>
                         </td>
+
                         <td className="px-6 py-4 text-slate-300">
                           {formatCurrency(Number(target.revenue_target))}
                         </td>
+
                         <td className="px-6 py-4 font-medium text-slate-200">
                           {formatCurrency(monthRevenue)}
                         </td>
+
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-3">
                             <span
@@ -656,6 +687,7 @@ export default function SalesGoalsPage() {
                             >
                               {percentage.toFixed(1)}%
                             </span>
+
                             <div className="h-1.5 w-20 overflow-hidden rounded-full bg-[#26364D]">
                               <div
                                 className={`h-full rounded-full ${
@@ -670,6 +702,7 @@ export default function SalesGoalsPage() {
                             </div>
                           </div>
                         </td>
+
                         <td className="px-6 py-4 text-right">
                           <button
                             onClick={() => {

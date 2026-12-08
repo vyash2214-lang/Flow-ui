@@ -31,7 +31,7 @@ const emptyForm = {
 };
 
 const selectClass =
-  "w-full rounded-xl border border-[#26364D] bg-[#0D1728] px-3.5 py-3 text-sm text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0D1728] px-3.5 py-3 text-sm text-slate-200 outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
 
 const panelClass =
   "rounded-2xl border border-[#26364D] bg-[#111C2E]";
@@ -337,28 +337,28 @@ export default function InventoryPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-5 py-7 text-[#E8EEF7] md:px-8 md:py-9">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full max-w-7xl min-w-0 space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <div>
+        <div className="min-w-0">
           <div className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.16em] text-blue-400">
-            <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
             Operations / Inventory
           </div>
 
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-white">
+          <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="min-w-0">
+              <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                 Inventory
               </h1>
-              <p className="mt-2 text-sm text-slate-400">
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
                 Manage stock levels, track product movements, and monitor inventory activity.
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-xs text-slate-400">
-              <span className="mr-2 inline-block h-2 w-2 rounded-full bg-emerald-400" />
+            <div className="inline-flex w-fit items-center rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-xs text-slate-400">
+              <span className="mr-2 h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
               Inventory tracking
               <span className="ml-2 font-medium text-slate-200">Active</span>
             </div>
@@ -367,32 +367,34 @@ export default function InventoryPage() {
 
         {/* Notifications */}
         {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-sm text-red-300">
+          <div className="flex min-w-0 items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-sm text-red-300">
             <span className="font-semibold">!</span>
-            <p>{error}</p>
+            <p className="min-w-0 break-words">{error}</p>
           </div>
         )}
 
         {success && (
-          <div className="flex items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] p-4 text-sm text-emerald-300">
+          <div className="flex min-w-0 items-start gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.07] p-4 text-sm text-emerald-300">
             <span className="font-semibold">✓</span>
-            <p>{success}</p>
+            <p className="min-w-0 break-words">{success}</p>
           </div>
         )}
 
         {/* Metrics */}
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           {metricCards.map((item) => (
             <div
               key={item.label}
-              className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition-colors hover:border-[#344966]"
+              className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition-colors hover:border-[#344966] sm:p-5"
             >
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-slate-400">{item.label}</p>
-                <span className={`h-2 w-2 rounded-full ${item.indicator}`} />
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 text-sm text-slate-400">
+                  {item.label}
+                </p>
+                <span className={`h-2 w-2 shrink-0 rounded-full ${item.indicator}`} />
               </div>
 
-              <p className={`mt-4 text-3xl font-semibold tracking-tight ${item.color}`}>
+              <p className={`mt-4 break-words text-2xl font-semibold tracking-tight sm:text-3xl ${item.color}`}>
                 {loading ? "—" : item.value.toLocaleString("en-IN")}
               </p>
 
@@ -402,12 +404,12 @@ export default function InventoryPage() {
         </div>
 
         {/* Adjustment + Stock Levels */}
-        <div className="grid items-start gap-5 xl:grid-cols-[0.9fr_1.1fr]">
+        <div className="grid min-w-0 items-start gap-4 sm:gap-5 xl:grid-cols-[0.9fr_1.1fr]">
 
           {/* Adjustment Form */}
-          <section className={`${panelClass} p-5 md:p-6`}>
-            <div className="flex items-start justify-between gap-3">
-              <div>
+          <section className={`${panelClass} min-w-0 p-4 sm:p-5 md:p-6`}>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">
                   Adjust inventory
                 </h2>
@@ -416,7 +418,7 @@ export default function InventoryPage() {
                 </p>
               </div>
 
-              <span className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-xs font-medium text-blue-300">
+              <span className="shrink-0 rounded-lg border border-blue-500/20 bg-blue-500/10 px-2.5 py-1.5 text-xs font-medium text-blue-300 sm:px-3">
                 Stock control
               </span>
             </div>
@@ -447,7 +449,7 @@ export default function InventoryPage() {
               {selectedProduct && (
                 <div className="rounded-xl border border-[#26364D] bg-[#0D1728] p-4">
                   <div className="flex items-center justify-between gap-3">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs text-slate-500">CURRENT STOCK</p>
                       <p className="mt-1 text-2xl font-semibold text-white">
                         {selectedProduct.stock_quantity}
@@ -456,9 +458,9 @@ export default function InventoryPage() {
                         </span>
                       </p>
                     </div>
-                    <div className="text-right">
+                    <div className="min-w-0 text-right">
                       <p className="text-xs text-slate-500">SKU</p>
-                      <p className="mt-1 text-sm text-slate-300">
+                      <p className="mt-1 break-all text-sm text-slate-300">
                         {selectedProduct.sku || "—"}
                       </p>
                     </div>
@@ -477,13 +479,13 @@ export default function InventoryPage() {
                   Movement type
                 </label>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3">
                   <button
                     type="button"
                     onClick={() =>
                       setForm({ ...form, movement_type: "stock_in" })
                     }
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition sm:px-4 ${
                       form.movement_type === "stock_in"
                         ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
                         : "border-[#26364D] bg-[#0D1728] text-slate-400 hover:border-[#40536D]"
@@ -498,7 +500,7 @@ export default function InventoryPage() {
                     onClick={() =>
                       setForm({ ...form, movement_type: "stock_out" })
                     }
-                    className={`flex items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-medium transition sm:px-4 ${
                       form.movement_type === "stock_out"
                         ? "border-red-500/40 bg-red-500/10 text-red-400"
                         : "border-[#26364D] bg-[#0D1728] text-slate-400 hover:border-[#40536D]"
@@ -550,7 +552,7 @@ export default function InventoryPage() {
                     <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                       Projected stock
                     </p>
-                    <p className="mt-2 text-2xl font-semibold text-white">
+                    <p className="mt-2 break-words text-2xl font-semibold text-white">
                       {form.movement_type === "stock_in"
                         ? selectedProduct.stock_quantity + Number(form.quantity)
                         : selectedProduct.stock_quantity - Number(form.quantity)}
@@ -572,8 +574,8 @@ export default function InventoryPage() {
           </section>
 
           {/* Current Stock */}
-          <section className={`${panelClass} p-5 md:p-6`}>
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          <section className={`${panelClass} min-w-0 p-4 sm:p-5 md:p-6`}>
+            <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-semibold text-white">
                   Current stock levels
@@ -583,7 +585,7 @@ export default function InventoryPage() {
                 </p>
               </div>
 
-              <span className="rounded-lg border border-[#26364D] bg-[#0D1728] px-3 py-1.5 text-xs text-slate-400">
+              <span className="shrink-0 rounded-lg border border-[#26364D] bg-[#0D1728] px-3 py-1.5 text-xs text-slate-400">
                 {products.length} products
               </span>
             </div>
@@ -630,13 +632,13 @@ export default function InventoryPage() {
                   return (
                     <div
                       key={product.id}
-                      className="flex items-center justify-between gap-4 rounded-xl border border-[#26364D]/70 bg-[#0D1728] p-4 transition hover:border-[#344966]"
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-xl border border-[#26364D]/70 bg-[#0D1728] p-3 transition hover:border-[#344966] sm:gap-4 sm:p-4"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-slate-200">
+                        <p className="break-words text-sm font-medium text-slate-200">
                           {product.name}
                         </p>
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 break-all text-xs text-slate-500">
                           {product.sku || "No SKU"}
                         </p>
                       </div>
@@ -662,8 +664,8 @@ export default function InventoryPage() {
         </div>
 
         {/* Inventory Analytics */}
-        <section className={`${panelClass} p-5 md:p-6`}>
-          <div className="flex flex-wrap items-start justify-between gap-4">
+        <section className={`${panelClass} min-w-0 p-4 sm:p-5 md:p-6`}>
+          <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-start">
             <div>
               <h2 className="text-base font-semibold text-white">
                 Inventory analytics
@@ -676,7 +678,7 @@ export default function InventoryPage() {
             <select
               value={dateFilter}
               onChange={(event) => setDateFilter(event.target.value)}
-              className="w-auto min-w-[145px] rounded-xl border border-[#26364D] bg-[#0D1728] px-3 py-2.5 text-sm text-slate-300 outline-none focus:border-blue-500"
+              className="w-full rounded-xl border border-[#26364D] bg-[#0D1728] px-3 py-2.5 text-sm text-slate-300 outline-none focus:border-blue-500 sm:w-auto sm:min-w-[145px]"
             >
               <option value="0">Today</option>
               <option value="7">Last 7 days</option>
@@ -685,46 +687,46 @@ export default function InventoryPage() {
             </select>
           </div>
 
-          <p className="mt-4 text-xs text-slate-500">
+          <p className="mt-4 text-xs leading-5 text-slate-500">
             Based on the latest 100 movements loaded from the database and the selected date range.
           </p>
 
           {/* Movement metrics */}
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/[0.045] p-5">
-              <div className="flex items-center justify-between">
+          <div className="mt-6 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:grid-cols-3 sm:gap-4">
+            <div className="min-w-0 rounded-xl border border-emerald-500/15 bg-emerald-500/[0.045] p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-slate-400">Stock received</p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-lg text-emerald-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-lg text-emerald-400">
                   +
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-semibold text-emerald-400">
+              <p className="mt-3 break-words text-2xl font-semibold text-emerald-400 sm:text-3xl">
                 {totalStockIn.toLocaleString("en-IN")}
               </p>
               <p className="mt-1 text-xs text-slate-500">Units added</p>
             </div>
 
-            <div className="rounded-xl border border-red-500/15 bg-red-500/[0.045] p-5">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 rounded-xl border border-red-500/15 bg-red-500/[0.045] p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-slate-400">Stock removed</p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-500/10 text-lg text-red-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-lg text-red-400">
                   −
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-semibold text-red-400">
+              <p className="mt-3 break-words text-2xl font-semibold text-red-400 sm:text-3xl">
                 {totalStockOut.toLocaleString("en-IN")}
               </p>
               <p className="mt-1 text-xs text-slate-500">Units deducted</p>
             </div>
 
-            <div className="rounded-xl border border-blue-500/15 bg-blue-500/[0.045] p-5">
-              <div className="flex items-center justify-between">
+            <div className="min-w-0 rounded-xl border border-blue-500/15 bg-blue-500/[0.045] p-4 sm:col-span-2 sm:p-5">
+              <div className="flex items-center justify-between gap-2">
                 <p className="text-sm text-slate-400">Net movement</p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-400">
                   ↗
                 </span>
               </div>
-              <p className={`mt-3 text-3xl font-semibold ${netMovement >= 0 ? "text-blue-400" : "text-red-400"}`}>
+              <p className={`mt-3 break-words text-2xl font-semibold sm:text-3xl ${netMovement >= 0 ? "text-blue-400" : "text-red-400"}`}>
                 {netMovement > 0 ? "+" : ""}
                 {netMovement.toLocaleString("en-IN")}
               </p>
@@ -746,7 +748,7 @@ export default function InventoryPage() {
             </div>
 
             {productAnalytics.length === 0 ? (
-              <div className="rounded-xl border border-[#26364D] bg-[#0D1728] p-9 text-center text-sm text-slate-500">
+              <div className="rounded-xl border border-[#26364D] bg-[#0D1728] p-7 text-center text-sm text-slate-500 sm:p-9">
                 No movement data available for this period.
               </div>
             ) : (
@@ -755,13 +757,13 @@ export default function InventoryPage() {
                   const total = item.stockIn + item.stockOut;
 
                   return (
-                    <div key={item.productId}>
-                      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-medium text-slate-200">
+                    <div key={item.productId} className="min-w-0">
+                      <div className="mb-2.5 flex min-w-0 flex-col justify-between gap-2 sm:flex-row sm:items-center">
+                        <p className="break-words text-sm font-medium text-slate-200">
                           {item.productName}
                         </p>
 
-                        <div className="flex items-center gap-3 text-xs">
+                        <div className="flex flex-wrap items-center gap-3 text-xs">
                           <span className="text-emerald-400">
                             +{item.stockIn} in
                           </span>
@@ -808,8 +810,8 @@ export default function InventoryPage() {
         </section>
 
         {/* Movement History */}
-        <section className="overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
-          <div className="border-b border-[#26364D] p-5 md:p-6">
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
+          <div className="border-b border-[#26364D] p-4 sm:p-5 md:p-6">
             <div className="mb-5">
               <h2 className="text-base font-semibold text-white">
                 Stock movement history
@@ -819,7 +821,7 @@ export default function InventoryPage() {
               </p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <input
                 type="text"
                 value={search}
@@ -887,7 +889,7 @@ export default function InventoryPage() {
               Loading movement history...
             </div>
           ) : filteredMovements.length === 0 ? (
-            <div className="p-12 text-center">
+            <div className="p-10 text-center sm:p-12">
               <p className="text-sm font-medium text-slate-300">
                 No stock movements found
               </p>
@@ -896,7 +898,7 @@ export default function InventoryPage() {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
               <table className="w-full min-w-[850px] text-left">
                 <thead className="bg-[#0D1728]">
                   <tr>

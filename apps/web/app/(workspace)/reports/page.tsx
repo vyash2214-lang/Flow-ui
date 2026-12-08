@@ -42,10 +42,10 @@ const panel =
 const muted = "text-[#94A3B8]";
 
 const inputStyle =
-  "rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-[#64748B] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
 
 const buttonStyle =
-  "rounded-xl border border-[#33445E] px-3 py-2 text-xs font-medium text-[#CBD5E1] transition hover:border-blue-500/50 hover:bg-blue-500/10 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-xl border border-[#33445E] px-3 py-2.5 text-xs font-medium text-[#CBD5E1] transition hover:border-blue-500/50 hover:bg-blue-500/10 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50";
 
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-IN", {
@@ -81,15 +81,21 @@ function MetricCard({
   };
 
   return (
-    <div className={`${panel} relative overflow-hidden p-5`}>
+    <div className={`${panel} relative min-w-0 overflow-hidden p-4 sm:p-5`}>
       <div
         className={`absolute left-0 top-5 h-9 w-1 rounded-r-full ${accents[accent]}`}
       />
-      <p className={`text-sm ${muted}`}>{label}</p>
-      <p className={`mt-3 break-words text-2xl font-semibold tracking-tight ${valueColors[accent]}`}>
+      <p className={`break-words text-xs sm:text-sm ${muted}`}>
+        {label}
+      </p>
+      <p
+        className={`mt-3 break-words text-xl font-semibold tracking-tight sm:text-2xl ${valueColors[accent]}`}
+      >
         {value}
       </p>
-      <p className="mt-2 text-xs text-[#718198]">{detail}</p>
+      <p className="mt-2 break-words text-xs leading-5 text-[#718198]">
+        {detail}
+      </p>
     </div>
   );
 }
@@ -104,12 +110,20 @@ function SectionHeading({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-      <div>
-        <h2 className="text-lg font-semibold text-[#E8EEF7]">{title}</h2>
-        <p className={`mt-1 text-xs ${muted}`}>{description}</p>
+    <div className="mb-5 flex min-w-0 flex-col justify-between gap-3 sm:mb-6 sm:flex-row sm:items-center">
+      <div className="min-w-0">
+        <h2 className="break-words text-lg font-semibold text-[#E8EEF7]">
+          {title}
+        </h2>
+        <p className={`mt-1 break-words text-xs ${muted}`}>
+          {description}
+        </p>
       </div>
-      {action}
+      {action && (
+        <div className="w-full shrink-0 sm:w-auto">
+          {action}
+        </div>
+      )}
     </div>
   );
 }
@@ -603,9 +617,9 @@ export default function ReportsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0B1220] p-8 text-sm text-[#94A3B8]">
+      <div className="flex min-h-screen w-full min-w-0 items-center justify-center overflow-x-hidden bg-[#0B1220] p-5 text-sm text-[#94A3B8]">
         <div className="flex items-center gap-3">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
+          <span className="h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-blue-500/30 border-t-blue-400" />
           Loading business reports...
         </div>
       </div>
@@ -613,43 +627,43 @@ export default function ReportsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-6 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
 
         {/* Header */}
-        <header className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div>
+        <header className="flex min-w-0 flex-col justify-between gap-5 lg:flex-row lg:items-center">
+          <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
               Business intelligence
             </div>
 
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
               Reports
             </h1>
 
-            <p className={`mt-2 max-w-xl text-sm ${muted}`}>
+            <p className={`mt-2 max-w-xl break-words text-sm leading-6 ${muted}`}>
               Monitor sales performance, understand customer behaviour and
               identify your best-performing products.
             </p>
 
             <a
               href="/sales-goals"
-              className="mt-4 inline-flex items-center gap-2 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3.5 py-2 text-sm font-medium text-blue-300 transition hover:border-blue-400/50 hover:bg-blue-500/15"
+              className="mt-4 inline-flex max-w-full items-center justify-center gap-2 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3.5 py-2 text-sm font-medium text-blue-300 transition hover:border-blue-400/50 hover:bg-blue-500/15"
             >
               View Sales Goals
               <span>→</span>
             </a>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
             <label className="text-xs font-medium text-[#94A3B8]">
               Reporting period
             </label>
             <select
               value={range}
               onChange={(e) => setRange(e.target.value as Range)}
-              className={`${inputStyle} min-w-[180px]`}
+              className={`${inputStyle} sm:min-w-[180px] sm:w-auto`}
             >
               <option value="7">Last 7 days</option>
               <option value="30">Last 30 days</option>
@@ -660,26 +674,26 @@ export default function ReportsPage() {
         </header>
 
         {error && (
-          <div className="rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
+          <div className="min-w-0 break-words rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
             {error}
           </div>
         )}
 
         {/* Sales overview */}
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <div>
+        <section className="min-w-0">
+          <div className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold">Sales overview</h2>
               <p className={`mt-1 text-xs ${muted}`}>
                 Performance for the selected period
               </p>
             </div>
-            <span className="rounded-full border border-[#26364D] bg-[#111C2E] px-3 py-1.5 text-xs text-[#94A3B8]">
+            <span className="shrink-0 rounded-full border border-[#26364D] bg-[#111C2E] px-3 py-1.5 text-xs text-[#94A3B8]">
               {range === "all" ? "All time" : `Last ${range} days`}
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4 sm:gap-4">
             <MetricCard
               label="Total Revenue"
               value={formatCurrency(revenue)}
@@ -712,20 +726,20 @@ export default function ReportsPage() {
         </section>
 
         {/* Customer retention */}
-        <section className="space-y-5">
-          <div>
+        <section className="min-w-0 space-y-4 sm:space-y-5">
+          <div className="min-w-0">
             <div className="text-xs font-semibold uppercase tracking-[0.14em] text-purple-400">
               Customer analytics
             </div>
             <h2 className="mt-2 text-xl font-semibold">
               Customer Retention
             </h2>
-            <p className={`mt-1 text-sm ${muted}`}>
+            <p className={`mt-1 break-words text-sm leading-6 ${muted}`}>
               Understand customer loyalty and repeat purchasing behaviour.
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4 sm:gap-4">
             <MetricCard
               label="Repeat Purchase Rate"
               value={`${retentionMetrics.repeatRate.toFixed(1)}%`}
@@ -770,7 +784,7 @@ export default function ReportsPage() {
             />
           </div>
 
-          <div className={`${panel} p-5 sm:p-6`}>
+          <div className={`${panel} min-w-0 p-4 sm:p-6`}>
             <SectionHeading
               title="New vs Returning Customers"
               description="Monthly customer purchase breakdown"
@@ -782,13 +796,13 @@ export default function ReportsPage() {
               </p>
             ) : (
               <>
-                <div className="mb-6 flex flex-wrap gap-5 text-xs text-[#94A3B8]">
+                <div className="mb-5 flex flex-wrap gap-x-5 gap-y-3 text-xs text-[#94A3B8]">
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-blue-500" />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-blue-500" />
                     New customers
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-purple-400" />
+                    <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-purple-400" />
                     Returning customers
                   </div>
                 </div>
@@ -807,8 +821,8 @@ export default function ReportsPage() {
                       : 0;
 
                     return (
-                      <div key={month.date}>
-                        <div className="mb-2 flex items-center justify-between text-sm">
+                      <div key={month.date} className="min-w-0">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                           <span className="font-medium text-[#CBD5E1]">
                             {month.label}
                           </span>
@@ -817,7 +831,7 @@ export default function ReportsPage() {
                           </span>
                         </div>
 
-                        <div className="flex h-3 overflow-hidden rounded-full bg-[#1B2A40]">
+                        <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#1B2A40]">
                           <div
                             className="bg-blue-500 transition-all duration-500"
                             style={{ width: `${newWidth}%` }}
@@ -828,7 +842,7 @@ export default function ReportsPage() {
                           />
                         </div>
 
-                        <div className="mt-2 flex gap-4 text-xs text-[#718198]">
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#718198]">
                           <span>{month.newCustomers} new</span>
                           <span>{month.returningCustomers} returning</span>
                         </div>
@@ -840,25 +854,25 @@ export default function ReportsPage() {
             )}
           </div>
 
-          <p className="text-xs text-[#718198]">
+          <p className="break-words text-xs leading-5 text-[#718198]">
             Retention metrics use non-cancelled orders. Repeat customers have
             at least two purchases in their available order history.
           </p>
         </section>
 
         {/* Sales performance */}
-        <section className={`${panel} p-5 sm:p-6`}>
+        <section className={`${panel} min-w-0 p-4 sm:p-6`}>
           <SectionHeading
             title="Sales Performance"
             description="Revenue generated over time"
             action={
-              <div className="flex items-center gap-4 text-xs text-[#94A3B8]">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[#94A3B8]">
                 <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-blue-500" />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-blue-500" />
                   Revenue
                 </span>
                 <span className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-purple-400" />
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-purple-400" />
                   Orders
                 </span>
               </div>
@@ -871,11 +885,16 @@ export default function ReportsPage() {
             </p>
           ) : (
             <>
-              <div className="relative overflow-x-auto pb-9">
+              <div className="relative min-w-0 overflow-x-auto overscroll-x-contain pb-9">
                 <div
-                  className="flex h-64 min-w-0 items-end gap-1 border-b border-[#26364D] pb-2 sm:gap-2"
+                  className="flex h-56 min-w-0 items-end gap-1 border-b border-[#26364D] pb-2 sm:h-64 sm:gap-2"
                   style={{
-                    minWidth: range === "90" ? "900px" : "0",
+                    minWidth:
+                      range === "90"
+                        ? "900px"
+                        : range === "7"
+                          ? "0"
+                          : "600px",
                   }}
                 >
                   {salesTrend.map((day) => (
@@ -922,26 +941,26 @@ export default function ReportsPage() {
                 </div>
               </div>
 
-              <div className="mt-6 grid gap-4 border-t border-[#26364D] pt-5 sm:grid-cols-3">
-                <div>
+              <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#26364D] pt-5 min-[390px]:grid-cols-2 sm:grid-cols-3">
+                <div className="min-w-0">
                   <p className="text-xs text-[#718198]">Period revenue</p>
-                  <p className="mt-1 text-lg font-semibold text-blue-300">
+                  <p className="mt-1 break-words text-lg font-semibold text-blue-300">
                     {formatCurrency(
                       salesTrend.reduce((sum, day) => sum + day.revenue, 0)
                     )}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-[#718198]">Orders in period</p>
                   <p className="mt-1 text-lg font-semibold">
                     {salesTrend.reduce((sum, day) => sum + day.orders, 0)}
                   </p>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-[#718198]">Best sales day</p>
-                  <p className="mt-1 text-lg font-semibold">
+                  <p className="mt-1 break-words text-lg font-semibold">
                     {salesTrend.length > 0
                       ? salesTrend.reduce((best, day) =>
                           day.revenue > best.revenue ? day : best
@@ -955,13 +974,16 @@ export default function ReportsPage() {
         </section>
 
         {/* Product and customer rankings */}
-        <div className="grid gap-5 lg:grid-cols-2">
-          <section className={`${panel} p-5 sm:p-6`}>
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 sm:gap-5">
+          <section className={`${panel} min-w-0 p-4 sm:p-6`}>
             <SectionHeading
               title="Top Products"
               description="Ranked by revenue"
               action={
-                <button onClick={exportProducts} className={buttonStyle}>
+                <button
+                  onClick={exportProducts}
+                  className={`${buttonStyle} w-full sm:w-auto`}
+                >
                   Export CSV ↓
                 </button>
               }
@@ -974,22 +996,22 @@ export default function ReportsPage() {
             ) : (
               <div className="space-y-5">
                 {topProducts.map((product, index) => (
-                  <div key={product.name}>
-                    <div className="mb-2 flex items-center justify-between gap-3 text-sm">
-                      <div className="flex min-w-0 items-center gap-3">
+                  <div key={product.name} className="min-w-0">
+                    <div className="mb-2 flex min-w-0 items-center justify-between gap-2 text-sm">
+                      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-xs font-semibold text-blue-300">
                           {index + 1}
                         </span>
-                        <span className="truncate text-[#CBD5E1]">
+                        <span className="min-w-0 break-words text-[#CBD5E1]">
                           {product.name}
                         </span>
                       </div>
-                      <span className="shrink-0 font-medium text-[#E8EEF7]">
+                      <span className="shrink-0 text-right text-xs font-medium text-[#E8EEF7] sm:text-sm">
                         {formatCurrency(product.revenue)}
                       </span>
                     </div>
 
-                    <div className="ml-10 h-2 overflow-hidden rounded-full bg-[#1B2A40]">
+                    <div className="ml-9 h-2 overflow-hidden rounded-full bg-[#1B2A40] sm:ml-10">
                       <div
                         className="h-full rounded-full bg-gradient-to-r from-blue-700 to-blue-400"
                         style={{
@@ -1000,7 +1022,7 @@ export default function ReportsPage() {
                       />
                     </div>
 
-                    <p className="ml-10 mt-1.5 text-xs text-[#718198]">
+                    <p className="ml-9 mt-1.5 text-xs text-[#718198] sm:ml-10">
                       {product.quantity} units sold
                     </p>
                   </div>
@@ -1009,12 +1031,15 @@ export default function ReportsPage() {
             )}
           </section>
 
-          <section className={`${panel} p-5 sm:p-6`}>
+          <section className={`${panel} min-w-0 p-4 sm:p-6`}>
             <SectionHeading
               title="Top Customers"
               description="Ranked by total spending"
               action={
-                <button onClick={exportCustomers} className={buttonStyle}>
+                <button
+                  onClick={exportCustomers}
+                  className={`${buttonStyle} w-full sm:w-auto`}
+                >
                   Export CSV ↓
                 </button>
               }
@@ -1029,14 +1054,14 @@ export default function ReportsPage() {
                 {topCustomers.map((customer, index) => (
                   <div
                     key={customer.name + index}
-                    className="flex items-center justify-between gap-3 border-b border-[#26364D]/70 py-4 last:border-0"
+                    className="flex min-w-0 items-center justify-between gap-2 border-b border-[#26364D]/70 py-4 last:border-0 sm:gap-3"
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#1B2A40] text-xs font-semibold text-[#A8B8CC]">
                         {index + 1}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-medium text-[#E8EEF7]">
+                        <p className="break-words text-sm font-medium text-[#E8EEF7]">
                           {customer.name}
                         </p>
                         <p className="mt-1 text-xs text-[#718198]">
@@ -1045,7 +1070,7 @@ export default function ReportsPage() {
                       </div>
                     </div>
 
-                    <p className="shrink-0 text-sm font-semibold text-[#CBD5E1]">
+                    <p className="shrink-0 text-right text-xs font-semibold text-[#CBD5E1] sm:text-sm">
                       {formatCurrency(customer.revenue)}
                     </p>
                   </div>
@@ -1056,53 +1081,53 @@ export default function ReportsPage() {
         </div>
 
         {/* Exports */}
-        <section className={`${panel} p-5 sm:p-6`}>
+        <section className={`${panel} min-w-0 p-4 sm:p-6`}>
           <SectionHeading
             title="Export Business Data"
             description="Download reports as spreadsheet-compatible CSV files."
             action={
               <button
                 onClick={exportOrders}
-                className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500"
+                className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 sm:w-auto"
               >
                 Download Orders CSV ↓
               </button>
             }
           />
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
+          <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:grid-cols-3">
+            <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-sm text-blue-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-sm text-blue-400">
                   ↗
                 </span>
                 <p className="text-sm font-medium">Orders</p>
               </div>
-              <p className="mt-3 text-xs leading-5 text-[#718198]">
+              <p className="mt-3 break-words text-xs leading-5 text-[#718198]">
                 Order numbers, dates, customers, statuses and totals.
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
+            <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-500/10 text-sm text-purple-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-purple-500/10 text-sm text-purple-400">
                   ▦
                 </span>
                 <p className="text-sm font-medium">Products</p>
               </div>
-              <p className="mt-3 text-xs leading-5 text-[#718198]">
+              <p className="mt-3 break-words text-xs leading-5 text-[#718198]">
                 Units sold and product revenue.
               </p>
             </div>
 
-            <div className="rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
+            <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#0D1829] p-4">
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-sm text-emerald-400">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-sm text-emerald-400">
                   ◉
                 </span>
                 <p className="text-sm font-medium">Customers</p>
               </div>
-              <p className="mt-3 text-xs leading-5 text-[#718198]">
+              <p className="mt-3 break-words text-xs leading-5 text-[#718198]">
                 Customer order counts and spending.
               </p>
             </div>

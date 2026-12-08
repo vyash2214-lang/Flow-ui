@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -115,7 +116,7 @@ function getStatusStyle(status: string) {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-[#293950] bg-[#0B1424] px-3.5 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  "w-full min-w-0 rounded-xl border border-[#293950] bg-[#0B1424] px-3 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-600 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 sm:px-3.5";
 
 const labelClass = "mb-2 block text-sm font-medium text-slate-300";
 
@@ -581,15 +582,17 @@ export default function OrdersPage() {
         cell: ({ row }) => (
           <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={() => openEditModal(row.original)}
-              className="text-sm font-medium text-blue-400 transition hover:text-blue-300"
+              className="min-h-9 font-medium text-blue-400 transition hover:text-blue-300"
             >
               Edit
             </button>
 
             <button
+              type="button"
               onClick={() => handleDelete(row.original)}
-              className="text-sm text-slate-500 transition hover:text-red-400"
+              className="min-h-9 text-slate-500 transition hover:text-red-400"
             >
               Delete
             </button>
@@ -677,12 +680,13 @@ export default function OrdersPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1500px]">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto w-full max-w-[1500px] min-w-0">
+
         {/* Header */}
-        <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-          <div>
-            <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-500">
+        <div className="mb-6 flex min-w-0 flex-col justify-between gap-5 sm:mb-8 lg:flex-row lg:items-center">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
               <span>Workspace</span>
               <span>/</span>
               <span className="text-blue-400">Orders</span>
@@ -692,14 +696,15 @@ export default function OrdersPage() {
               Orders
             </h1>
 
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm leading-6 text-slate-400">
               Manage customer orders, payments and inventory.
             </p>
           </div>
 
           <button
+            type="button"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-950/30 transition hover:bg-blue-500 sm:w-auto"
           >
             <span className="text-lg leading-none">+</span>
             Create order
@@ -707,11 +712,12 @@ export default function OrdersPage() {
         </div>
 
         {error && !modalOpen && (
-          <div className="mb-6 flex flex-col justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-300 sm:flex-row sm:items-center">
-            <span>{error}</span>
+          <div className="mb-6 flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-300 sm:flex-row sm:items-center">
+            <span className="min-w-0 break-words">{error}</span>
             <button
+              type="button"
               onClick={loadData}
-              className="shrink-0 font-medium text-red-300 hover:text-white"
+              className="min-h-9 shrink-0 self-start font-medium text-red-300 hover:text-white sm:self-auto"
             >
               Try again
             </button>
@@ -719,28 +725,28 @@ export default function OrdersPage() {
         )}
 
         {/* Summary */}
-        <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mb-6 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:mb-7 sm:gap-4 xl:grid-cols-4">
           {summaryCards.map((card) => (
             <div
               key={card.label}
-              className="rounded-2xl border border-[#26364D] bg-[#111C2E] p-5 transition hover:border-[#344964]"
+              className="min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition hover:border-[#344964] sm:p-5"
             >
-              <div className="flex items-start justify-between">
-                <p className="text-sm font-medium text-slate-400">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 text-sm font-medium leading-5 text-slate-400">
                   {card.label}
                 </p>
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.04] text-lg ${card.color}`}
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.04] text-lg ${card.color}`}
                 >
                   {card.icon}
                 </div>
               </div>
 
-              <p className="mt-4 text-2xl font-semibold tracking-tight text-white">
+              <p className="mt-3 break-words text-xl font-semibold tracking-tight text-white sm:mt-4 sm:text-2xl">
                 {card.value}
               </p>
 
-              <p className="mt-1.5 text-xs text-slate-500">
+              <p className="mt-1.5 break-words text-xs leading-5 text-slate-500">
                 {card.detail}
               </p>
             </div>
@@ -748,18 +754,18 @@ export default function OrdersPage() {
         </div>
 
         {/* Orders table */}
-        <section className="overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
-          <div className="flex flex-col justify-between gap-4 border-b border-[#26364D] p-5 sm:flex-row sm:items-center">
-            <div>
+        <section className="min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E]">
+          <div className="flex min-w-0 flex-col justify-between gap-4 border-b border-[#26364D] p-4 sm:p-5 md:flex-row md:items-center">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-white">
                 All orders
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs leading-5 text-slate-500">
                 View, search and manage your customer orders.
               </p>
             </div>
 
-            <div className="relative w-full sm:max-w-xs">
+            <div className="relative w-full md:max-w-xs">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500">
                 ⌕
               </span>
@@ -767,18 +773,18 @@ export default function OrdersPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search orders..."
-                className="w-full rounded-xl border border-[#293950] bg-[#0B1424] py-2.5 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500"
+                className="w-full rounded-xl border border-[#293950] bg-[#0B1424] py-3 pl-10 pr-4 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500"
               />
             </div>
           </div>
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center gap-3 p-16">
+            <div className="flex flex-col items-center justify-center gap-3 p-12 sm:p-16">
               <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-700 border-t-blue-500" />
               <p className="text-sm text-slate-400">Loading orders...</p>
             </div>
           ) : orders.length === 0 ? (
-            <div className="px-6 py-20 text-center">
+            <div className="px-5 py-16 text-center sm:px-6 sm:py-20">
               <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#293950] bg-[#17243A] text-2xl text-slate-400">
                 ▤
               </div>
@@ -789,14 +795,15 @@ export default function OrdersPage() {
                 Create your first order to get started.
               </p>
               <button
+                type="button"
                 onClick={openCreateModal}
-                className="mt-5 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500"
+                className="mt-5 min-h-10 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-blue-500"
               >
                 Create your first order
               </button>
             </div>
           ) : table.getFilteredRowModel().rows.length === 0 ? (
-            <div className="px-6 py-16 text-center">
+            <div className="px-5 py-14 text-center sm:px-6 sm:py-16">
               <p className="font-medium text-slate-300">
                 No matching orders
               </p>
@@ -806,7 +813,8 @@ export default function OrdersPage() {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Table scrolls independently on mobile */}
+              <div className="w-full min-w-0 overflow-x-auto">
                 <table className="w-full min-w-[950px] text-left text-sm">
                   <thead className="border-b border-[#26364D] bg-[#17243A]/60 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                     {table.getHeaderGroups().map((headerGroup) => (
@@ -818,6 +826,7 @@ export default function OrdersPage() {
                           >
                             {header.isPlaceholder ? null : (
                               <button
+                                type="button"
                                 className={`inline-flex items-center gap-1.5 ${
                                   header.column.getCanSort()
                                     ? "cursor-pointer select-none transition hover:text-slate-200"
@@ -869,7 +878,7 @@ export default function OrdersPage() {
               </div>
 
               {/* Pagination */}
-              <div className="flex flex-col justify-between gap-4 border-t border-[#26364D] px-5 py-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-col justify-between gap-4 border-t border-[#26364D] px-4 py-4 sm:px-5 md:flex-row md:items-center">
                 <p className="text-xs text-slate-500">
                   Showing{" "}
                   <span className="font-medium text-slate-300">
@@ -882,11 +891,12 @@ export default function OrdersPage() {
                   orders
                 </p>
 
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <button
+                    type="button"
                     onClick={() => table.previousPage()}
                     disabled={!table.getCanPreviousPage()}
-                    className="rounded-lg border border-[#293950] px-3 py-2 text-xs text-slate-300 transition hover:bg-[#1E3150] disabled:cursor-not-allowed disabled:opacity-30"
+                    className="min-h-9 rounded-lg border border-[#293950] px-3 py-2 text-xs text-slate-300 transition hover:bg-[#1E3150] disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     Previous
                   </button>
@@ -896,9 +906,10 @@ export default function OrdersPage() {
                     (_, index) => index
                   ).map((page) => (
                     <button
+                      type="button"
                       key={page}
                       onClick={() => table.setPageIndex(page)}
-                      className={`h-8 min-w-8 rounded-lg px-2 text-xs font-medium transition ${
+                      className={`h-9 min-w-9 rounded-lg px-2 text-xs font-medium transition ${
                         table.getState().pagination.pageIndex === page
                           ? "bg-blue-600 text-white"
                           : "text-slate-400 hover:bg-[#1E3150] hover:text-white"
@@ -909,9 +920,10 @@ export default function OrdersPage() {
                   ))}
 
                   <button
+                    type="button"
                     onClick={() => table.nextPage()}
                     disabled={!table.getCanNextPage()}
-                    className="rounded-lg border border-[#293950] px-3 py-2 text-xs text-slate-300 transition hover:bg-[#1E3150] disabled:cursor-not-allowed disabled:opacity-30"
+                    className="min-h-9 rounded-lg border border-[#293950] px-3 py-2 text-xs text-slate-300 transition hover:bg-[#1E3150] disabled:cursor-not-allowed disabled:opacity-30"
                   >
                     Next
                   </button>
@@ -925,42 +937,49 @@ export default function OrdersPage() {
       {/* Create / Edit modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/70 p-2 backdrop-blur-sm sm:items-center sm:p-4"
           onClick={() => !saving && setModalOpen(false)}
         >
           <div
-            className="my-6 w-full max-w-2xl overflow-hidden rounded-2xl border border-[#34445D] bg-[#111C2E] shadow-2xl shadow-black/40"
+            className="my-auto flex max-h-[calc(100dvh-1rem)] w-full max-w-2xl min-w-0 flex-col overflow-hidden rounded-2xl border border-[#34445D] bg-[#111C2E] shadow-2xl shadow-black/40 sm:max-h-[calc(100dvh-2rem)]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-[#26364D] px-6 py-5">
-              <div>
-                <h2 className="text-lg font-semibold text-white">
+            {/* Modal header */}
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#26364D] px-4 py-4 sm:px-6 sm:py-5">
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-white sm:text-lg">
                   {editingOrder ? "Edit order" : "Create order"}
                 </h2>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs leading-5 text-slate-500">
                   Inventory is adjusted automatically when you save.
                 </p>
               </div>
 
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 disabled={saving}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-xl text-slate-400 transition hover:bg-white/5 hover:text-white disabled:opacity-40"
+                aria-label="Close modal"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xl text-slate-400 transition hover:bg-white/5 hover:text-white disabled:opacity-40"
               >
                 ×
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6 p-6">
+            {/* Scrollable modal form */}
+            <form
+              onSubmit={handleSubmit}
+              className="min-h-0 space-y-5 overflow-y-auto p-4 sm:space-y-6 sm:p-6"
+            >
               {error && (
-                <div className="rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-300">
+                <div className="break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3 text-sm text-red-300">
                   {error}
                 </div>
               )}
 
               {/* Customer and date */}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
+              <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="min-w-0">
                   <label className={labelClass}>Customer</label>
 
                   <select
@@ -989,7 +1008,7 @@ export default function OrdersPage() {
                   )}
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <label className={labelClass}>Order date</label>
                   <input
                     type="datetime-local"
@@ -1028,9 +1047,9 @@ export default function OrdersPage() {
               </div>
 
               {/* Products */}
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <div>
+              <div className="min-w-0">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <h3 className="text-sm font-semibold text-slate-200">
                       Order items
                     </h3>
@@ -1042,13 +1061,13 @@ export default function OrdersPage() {
                   <button
                     type="button"
                     onClick={addItem}
-                    className="rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-400 transition hover:bg-blue-500/15"
+                    className="min-h-9 shrink-0 rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-2 text-xs font-medium text-blue-400 transition hover:bg-blue-500/15"
                   >
                     + Add product
                   </button>
                 </div>
 
-                <div className="space-y-3">
+                <div className="min-w-0 space-y-3">
                   {form.items.map((item, index) => {
                     const selectedProduct = products.find(
                       (product) => product.id === item.product_id
@@ -1057,9 +1076,9 @@ export default function OrdersPage() {
                     return (
                       <div
                         key={index}
-                        className="rounded-xl border border-[#293950] bg-[#0B1424] p-4"
+                        className="min-w-0 rounded-xl border border-[#293950] bg-[#0B1424] p-3 sm:p-4"
                       >
-                        <div className="mb-3 flex items-center justify-between">
+                        <div className="mb-3 flex items-center justify-between gap-3">
                           <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                             Item {index + 1}
                           </span>
@@ -1069,14 +1088,14 @@ export default function OrdersPage() {
                             onClick={() => removeItem(index)}
                             disabled={form.items.length === 1}
                             title="Remove product"
-                            className="rounded-lg px-2 py-1 text-sm text-slate-500 transition hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
+                            className="min-h-9 rounded-lg px-2 py-1 text-sm text-slate-500 transition hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-30"
                           >
                             Remove ×
                           </button>
                         </div>
 
-                        <div className="grid grid-cols-12 gap-3">
-                          <div className="col-span-12 sm:col-span-6">
+                        <div className="grid min-w-0 grid-cols-12 gap-3">
+                          <div className="col-span-12 min-w-0 sm:col-span-6">
                             <label className="mb-1.5 block text-xs text-slate-400">
                               Product
                             </label>
@@ -1123,7 +1142,7 @@ export default function OrdersPage() {
                             )}
                           </div>
 
-                          <div className="col-span-5 sm:col-span-2">
+                          <div className="col-span-5 min-w-0 sm:col-span-2">
                             <label className="mb-1.5 block text-xs text-slate-400">
                               Quantity
                             </label>
@@ -1145,7 +1164,7 @@ export default function OrdersPage() {
                             />
                           </div>
 
-                          <div className="col-span-7 sm:col-span-4">
+                          <div className="col-span-7 min-w-0 sm:col-span-4">
                             <label className="mb-1.5 block text-xs text-slate-400">
                               Unit price (₹)
                             </label>
@@ -1207,7 +1226,7 @@ export default function OrdersPage() {
               </div>
 
               {/* Total */}
-              <div className="flex items-center justify-between rounded-xl border border-blue-500/20 bg-blue-500/[0.07] p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-500/20 bg-blue-500/[0.07] p-4 sm:p-5">
                 <div>
                   <p className="text-sm font-medium text-slate-300">
                     Order total
@@ -1217,18 +1236,18 @@ export default function OrdersPage() {
                   </p>
                 </div>
 
-                <span className="text-xl font-semibold tracking-tight text-white">
+                <span className="break-words text-lg font-semibold tracking-tight text-white sm:text-xl">
                   {formatCurrency(formTotal)}
                 </span>
               </div>
 
               {/* Footer */}
-              <div className="flex flex-col-reverse justify-end gap-3 border-t border-[#26364D] pt-5 sm:flex-row">
+              <div className="flex flex-col-reverse justify-end gap-2 border-t border-[#26364D] pt-5 sm:flex-row sm:gap-3">
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
                   disabled={saving}
-                  className="rounded-xl border border-[#34445D] px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/[0.04] disabled:opacity-50"
+                  className="min-h-11 rounded-xl border border-[#34445D] px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/[0.04] disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -1240,7 +1259,7 @@ export default function OrdersPage() {
                     customers.length === 0 ||
                     products.filter((product) => product.is_active).length === 0
                   }
-                  className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="min-h-11 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {saving
                     ? "Saving..."

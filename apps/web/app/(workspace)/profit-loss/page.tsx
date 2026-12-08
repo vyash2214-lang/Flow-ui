@@ -41,7 +41,7 @@ const formatCurrency = (value: number, code = "INR") =>
   }).format(value);
 
 const card =
-  "rounded-2xl border border-[#26364D] bg-[#111C2E] shadow-[0_8px_28px_rgba(0,0,0,0.12)]";
+  "min-w-0 rounded-2xl border border-[#26364D] bg-[#111C2E] shadow-[0_8px_28px_rgba(0,0,0,0.12)]";
 
 export default function ProfitLossPage() {
   const supabase = useMemo(() => createClient(), []);
@@ -54,6 +54,8 @@ export default function ProfitLossPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let mounted = true;
+
     async function loadData() {
       setLoading(true);
       setError("");
@@ -62,6 +64,8 @@ export default function ProfitLossPage() {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser();
+
+      if (!mounted) return;
 
       if (authError || !user) {
         setError("Please sign in to view profit and loss.");
@@ -96,6 +100,8 @@ export default function ProfitLossPage() {
           .eq("user_id", user.id),
       ]);
 
+      if (!mounted) return;
+
       if (ordersResult.error) {
         setError(ordersResult.error.message);
       } else if (itemsResult.error) {
@@ -115,6 +121,10 @@ export default function ProfitLossPage() {
     }
 
     loadData();
+
+    return () => {
+      mounted = false;
+    };
   }, [supabase]);
 
   const currencyCode =
@@ -342,12 +352,12 @@ export default function ProfitLossPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B1220] p-8 text-slate-400">
+      <div className="min-h-screen w-full overflow-x-hidden bg-[#0B1220] px-4 py-6 text-slate-400 sm:p-8">
         <div className="mx-auto max-w-7xl">
           <div className="mb-6 h-3 w-32 animate-pulse rounded bg-[#26364D]" />
           <div className="mb-3 h-8 w-56 animate-pulse rounded bg-[#17243A]" />
           <div className="h-4 w-80 max-w-full animate-pulse rounded bg-[#17243A]" />
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="mt-10 grid grid-cols-1 gap-4 min-[390px]:grid-cols-2 xl:grid-cols-5">
             {Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
@@ -405,18 +415,19 @@ export default function ProfitLossPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#0B1220] px-4 py-7 text-[#E8EEF7] sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-7">
+    <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="mx-auto min-w-0 max-w-7xl space-y-6 sm:space-y-7">
+
         {/* Page header */}
-        <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div>
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+        <header className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-end sm:gap-5">
+          <div className="min-w-0">
+            <div className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400 sm:text-xs">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
               Financial analytics
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-white sm:text-[34px]">
-              Profit & Loss
+            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-[34px]">
+              Profit &amp; Loss
             </h1>
 
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
@@ -425,8 +436,8 @@ export default function ProfitLossPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start rounded-xl border border-[#26364D] bg-[#111C2E] px-3.5 py-2.5 sm:self-auto">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+          <div className="flex w-fit max-w-full shrink-0 items-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-3.5 py-2.5">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
             <span className="text-xs font-medium text-slate-300">
               Financial overview
             </span>
@@ -434,22 +445,22 @@ export default function ProfitLossPage() {
         </header>
 
         {error && (
-          <div className="flex items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300">
-            <span className="mt-0.5">!</span>
-            <span>{error}</span>
+          <div className="flex min-w-0 items-start gap-3 rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300">
+            <span className="mt-0.5 shrink-0">!</span>
+            <span className="min-w-0 break-words">{error}</span>
           </div>
         )}
 
         {analytics.zeroCostItems > 0 && (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-4">
+          <div className="flex min-w-0 items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] px-4 py-4">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400">
               !
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="text-sm font-semibold text-amber-200">
                 Product cost information is incomplete
               </p>
-              <p className="mt-1 text-xs leading-5 text-amber-200/70">
+              <p className="mt-1 break-words text-xs leading-5 text-amber-200/70">
                 {analytics.zeroCostItems} order item(s) have no matching
                 product cost. Their cost is currently treated as ₹0.
                 Update product cost prices for more accurate profit figures.
@@ -459,34 +470,34 @@ export default function ProfitLossPage() {
         )}
 
         {/* KPI cards */}
-        <section>
-          <div className="mb-3 flex items-center justify-between">
+        <section className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold text-slate-300">
               Financial overview
             </h2>
-            <span className="text-xs text-slate-500">
+            <span className="text-[11px] text-slate-500 sm:text-xs">
               All recorded transactions
             </span>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-5">
             {kpis.map((item) => (
               <div
                 key={item.label}
-                className={`${card} min-w-0 p-5 transition duration-200 hover:border-[#354A67]`}
+                className={`${card} p-4 transition duration-200 hover:border-[#354A67] sm:p-5`}
               >
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-medium text-slate-400">
+                  <p className="min-w-0 text-xs font-medium leading-5 text-slate-400">
                     {item.label}
                   </p>
                   <span className={`h-2 w-2 shrink-0 rounded-full ${item.dot}`} />
                 </div>
 
-                <p className={`mt-4 break-words text-xl font-bold tracking-tight ${item.color}`}>
+                <p className={`mt-3 break-all text-lg font-bold tracking-tight min-[390px]:text-xl sm:mt-4 sm:text-xl ${item.color}`}>
                   {item.value}
                 </p>
 
-                <p className="mt-2 text-[11px] text-slate-500">
+                <p className="mt-2 break-words text-[11px] leading-4 text-slate-500">
                   {item.description}
                 </p>
               </div>
@@ -495,10 +506,10 @@ export default function ProfitLossPage() {
         </section>
 
         {/* Monthly performance */}
-        <section className="grid gap-5 xl:grid-cols-3">
-          <div className={`${card} p-5 sm:p-6 xl:col-span-2`}>
-            <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
-              <div>
+        <section className="grid min-w-0 gap-5 xl:grid-cols-3">
+          <div className={`${card} p-4 sm:p-6 xl:col-span-2`}>
+            <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-start">
+              <div className="min-w-0">
                 <h2 className="text-base font-semibold text-white">
                   Monthly financial performance
                 </h2>
@@ -506,12 +517,12 @@ export default function ProfitLossPage() {
                   Revenue composition and net profit over the last six months.
                 </p>
               </div>
-              <span className="w-fit rounded-lg border border-[#26364D] bg-[#17243A] px-2.5 py-1.5 text-[11px] text-slate-400">
+              <span className="w-fit shrink-0 rounded-lg border border-[#26364D] bg-[#17243A] px-2.5 py-1.5 text-[11px] text-slate-400">
                 Last 6 months
               </span>
             </div>
 
-            <div className="mt-7 space-y-6">
+            <div className="mt-6 space-y-6 sm:mt-7">
               {analytics.monthly.map((month) => {
                 const costWidth =
                   month.revenue > 0
@@ -521,18 +532,18 @@ export default function ProfitLossPage() {
                 const profitWidth = Math.max(100 - costWidth, 0);
 
                 return (
-                  <div key={month.label}>
+                  <div key={month.label} className="min-w-0">
                     <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-slate-200">
                         {month.label}
                       </span>
 
-                      <div className="text-right">
+                      <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-1.5">
                         <span className="text-[11px] text-slate-500">
-                          Net profit{" "}
+                          Net profit
                         </span>
                         <span
-                          className={`text-sm font-semibold ${
+                          className={`break-all text-sm font-semibold ${
                             month.netProfit >= 0
                               ? "text-emerald-400"
                               : "text-red-400"
@@ -543,7 +554,7 @@ export default function ProfitLossPage() {
                       </div>
                     </div>
 
-                    <div className="h-3 overflow-hidden rounded-full bg-[#1E3150]">
+                    <div className="h-3 w-full overflow-hidden rounded-full bg-[#1E3150]">
                       <div
                         className="flex h-full overflow-hidden rounded-full"
                         style={{
@@ -561,25 +572,27 @@ export default function ProfitLossPage() {
                       </div>
                     </div>
 
-                    <div className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[11px] sm:grid-cols-3">
-                      <span className="text-slate-500">
-                        Revenue{" "}
-                        <span className="ml-1 text-slate-300">
+                    <div className="mt-3 grid grid-cols-1 gap-2 min-[390px]:grid-cols-2 sm:grid-cols-3 sm:gap-3">
+                      <div className="min-w-0">
+                        <p className="text-[10px] text-slate-500">Revenue</p>
+                        <p className="break-all text-xs font-medium text-slate-300">
                           {formatCurrency(month.revenue, currencyCode)}
-                        </span>
-                      </span>
-                      <span className="text-slate-500">
-                        Product cost{" "}
-                        <span className="ml-1 text-amber-400">
+                        </p>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="text-[10px] text-slate-500">Product cost</p>
+                        <p className="break-all text-xs font-medium text-amber-400">
                           {formatCurrency(month.cost, currencyCode)}
-                        </span>
-                      </span>
-                      <span className="text-slate-500">
-                        Expenses{" "}
-                        <span className="ml-1 text-orange-400">
+                        </p>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="text-[10px] text-slate-500">Expenses</p>
+                        <p className="break-all text-xs font-medium text-orange-400">
                           {formatCurrency(month.expenses, currencyCode)}
-                        </span>
-                      </span>
+                        </p>
+                      </div>
                     </div>
                   </div>
                 );
@@ -588,22 +601,22 @@ export default function ProfitLossPage() {
 
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 border-t border-[#26364D] pt-5">
               <span className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="h-2.5 w-2.5 rounded-sm bg-blue-500" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-blue-500" />
                 Product costs
               </span>
               <span className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-400" />
                 Gross profit
               </span>
               <span className="flex items-center gap-2 text-xs text-slate-400">
-                <span className="h-2.5 w-2.5 rounded-sm bg-orange-400" />
+                <span className="h-2.5 w-2.5 shrink-0 rounded-sm bg-orange-400" />
                 Operating expenses (separate)
               </span>
             </div>
           </div>
 
           {/* Financial summary */}
-          <div className={`${card} p-5 sm:p-6`}>
+          <div className={`${card} p-4 sm:p-6`}>
             <h2 className="text-base font-semibold text-white">
               Financial summary
             </h2>
@@ -612,29 +625,29 @@ export default function ProfitLossPage() {
             </p>
 
             <div className="mt-5 divide-y divide-[#26364D]">
-              <div className="flex items-center justify-between py-4">
+              <div className="flex items-center justify-between gap-3 py-4">
                 <span className="text-sm text-slate-400">Active orders</span>
-                <span className="text-lg font-semibold tabular-nums text-white">
+                <span className="shrink-0 text-lg font-semibold tabular-nums text-white">
                   {analytics.orderCount}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-4">
+              <div className="flex items-center justify-between gap-3 py-4">
                 <span className="text-sm text-slate-400">Items sold</span>
-                <span className="text-lg font-semibold tabular-nums text-white">
+                <span className="shrink-0 text-lg font-semibold tabular-nums text-white">
                   {analytics.itemCount}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between py-4">
+              <div className="flex items-center justify-between gap-3 py-4">
                 <span className="text-sm text-slate-400">Expenses recorded</span>
-                <span className="text-lg font-semibold tabular-nums text-white">
+                <span className="shrink-0 text-lg font-semibold tabular-nums text-white">
                   {analytics.expenseCount}
                 </span>
               </div>
 
               <div className="py-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm text-slate-400">Gross profit margin</span>
                   <span className="text-lg font-semibold text-emerald-400">
                     {analytics.grossMargin.toFixed(1)}%
@@ -651,7 +664,7 @@ export default function ProfitLossPage() {
               </div>
 
               <div className="py-4">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm text-slate-400">Net profit margin</span>
                   <span
                     className={`text-lg font-semibold ${
@@ -675,10 +688,10 @@ export default function ProfitLossPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 py-4">
+              <div className="flex flex-col justify-between gap-2 py-4 min-[390px]:flex-row min-[390px]:items-center">
                 <span className="text-sm text-slate-400">Net profit per order</span>
                 <span
-                  className={`text-right text-sm font-semibold ${
+                  className={`break-all text-left text-sm font-semibold min-[390px]:text-right ${
                     analytics.netProfit >= 0
                       ? "text-emerald-400"
                       : "text-red-400"
@@ -697,40 +710,40 @@ export default function ProfitLossPage() {
         </section>
 
         {/* Expense breakdown */}
-        <section className={`${card} p-5 sm:p-6`}>
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-start">
-            <div>
+        <section className={`${card} p-4 sm:p-6`}>
+          <div className="flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-start">
+            <div className="min-w-0">
               <h2 className="text-base font-semibold text-white">
                 Operating expense breakdown
               </h2>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs leading-5 text-slate-500">
                 See how your recorded business spending is distributed.
               </p>
             </div>
-            <span className="w-fit rounded-lg border border-orange-500/15 bg-orange-500/[0.06] px-2.5 py-1.5 text-[11px] font-medium text-orange-300">
+            <span className="w-fit shrink-0 rounded-lg border border-orange-500/15 bg-orange-500/[0.06] px-2.5 py-1.5 text-[11px] font-medium text-orange-300">
               {analytics.expenseCategories.length} categories
             </span>
           </div>
 
           {analytics.expenseCategories.length > 0 ? (
-            <div className="mt-7 space-y-5">
+            <div className="mt-6 space-y-5 sm:mt-7">
               {analytics.expenseCategories.map((item, index) => (
-                <div key={item.category}>
+                <div key={item.category} className="min-w-0">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#1E3150] text-[11px] font-semibold text-slate-300">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1E3150] text-[11px] font-semibold text-slate-300">
                         {index + 1}
                       </span>
-                      <span className="text-sm font-medium text-slate-200">
+                      <span className="break-words text-sm font-medium text-slate-200">
                         {item.category}
                       </span>
                     </div>
 
-                    <div className="text-right">
+                    <div className="flex shrink-0 items-center gap-2 text-right">
                       <span className="text-sm font-semibold text-white">
                         {formatCurrency(item.amount, currencyCode)}
                       </span>
-                      <span className="ml-2 text-xs text-slate-500">
+                      <span className="text-xs text-slate-500">
                         {item.percentage.toFixed(1)}%
                       </span>
                     </div>
@@ -745,11 +758,11 @@ export default function ProfitLossPage() {
                 </div>
               ))}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#26364D] pt-5">
+              <div className="flex flex-col justify-between gap-2 border-t border-[#26364D] pt-5 min-[390px]:flex-row min-[390px]:items-center">
                 <span className="text-sm text-slate-400">
                   Total operating expenses
                 </span>
-                <span className="text-lg font-semibold text-orange-400">
+                <span className="break-all text-lg font-semibold text-orange-400">
                   {formatCurrency(analytics.totalExpenses, currencyCode)}
                 </span>
               </div>
@@ -771,16 +784,19 @@ export default function ProfitLossPage() {
 
         {/* Product profitability */}
         <section className={`${card} overflow-hidden`}>
-          <div className="border-b border-[#26364D] p-5 sm:p-6">
+          <div className="border-b border-[#26364D] p-4 sm:p-6">
             <h2 className="text-base font-semibold text-white">
               Product profitability
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs leading-5 text-slate-500">
               Estimated gross profit generated by each product.
+            </p>
+            <p className="mt-2 text-[10px] text-slate-500 sm:hidden">
+              Swipe horizontally to view all columns →
             </p>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[700px] text-left text-sm">
               <thead className="bg-[#17243A]/70 text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
@@ -805,20 +821,20 @@ export default function ProfitLossPage() {
                       key={product.name}
                       className="transition hover:bg-[#17243A]/50"
                     >
-                      <td className="px-6 py-4 font-medium text-slate-200">
+                      <td className="max-w-[220px] break-words px-6 py-4 font-medium text-slate-200">
                         {product.name}
                       </td>
                       <td className="px-6 py-4 tabular-nums text-slate-400">
                         {product.quantity}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-slate-200">
+                      <td className="whitespace-nowrap px-6 py-4 text-slate-200">
                         {formatCurrency(product.revenue, currencyCode)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-amber-400">
+                      <td className="whitespace-nowrap px-6 py-4 text-amber-400">
                         {formatCurrency(product.cost, currencyCode)}
                       </td>
                       <td
-                        className={`px-6 py-4 whitespace-nowrap font-semibold ${
+                        className={`whitespace-nowrap px-6 py-4 font-semibold ${
                           product.profit >= 0
                             ? "text-emerald-400"
                             : "text-red-400"
@@ -861,11 +877,11 @@ export default function ProfitLossPage() {
         </section>
 
         {/* Calculation notes */}
-        <div className="rounded-xl border border-[#26364D] bg-[#111C2E]/60 px-5 py-4">
+        <div className="min-w-0 rounded-xl border border-[#26364D] bg-[#111C2E]/60 px-4 py-4 sm:px-5">
           <p className="text-xs font-semibold text-slate-300">
             About these calculations
           </p>
-          <p className="mt-2 text-xs leading-6 text-slate-500">
+          <p className="mt-2 break-words text-xs leading-6 text-slate-500">
             Net profit is estimated as revenue minus cost of goods sold
             and recorded operating expenses. Product costs use the
             current cost_price stored in your products table, so

@@ -394,26 +394,26 @@ export default function CustomersPage() {
   }).length;
 
   return (
-    <div className="min-h-screen bg-[#070D19] text-[#EDF3FC]">
-      <main className="min-w-0 px-4 py-7 sm:px-6 lg:px-9 lg:py-9">
-        <div className="mx-auto max-w-[1500px]">
+    <div className="min-h-screen min-w-0 bg-[#070D19] text-[#EDF3FC]">
+      <main className="min-w-0 px-4 py-5 sm:px-6 sm:py-7 lg:px-9 lg:py-9">
+        <div className="mx-auto min-w-0 max-w-[1500px]">
 
           {/* Page heading */}
-          <div className="mb-8 flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-            <div>
+          <div className="mb-7 flex min-w-0 flex-col justify-between gap-4 sm:mb-8 lg:flex-row lg:items-center">
+            <div className="min-w-0">
               <div className="mb-3 flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#1677F9]" />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1677F9]" />
 
                 <p className="text-[10px] font-bold tracking-[0.2em] text-[#65A5FF]">
                   WORKSPACE / CUSTOMERS
                 </p>
               </div>
 
-              <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-[34px]">
+              <h1 className="text-[28px] font-semibold tracking-tight text-white sm:text-[34px]">
                 Customers
               </h1>
 
-              <p className="mt-2 text-sm text-[#9BAAC0]">
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#9BAAC0]">
                 Manage relationships and keep your customer records organized.
               </p>
             </div>
@@ -421,7 +421,7 @@ export default function CustomersPage() {
             <button
               type="button"
               onClick={openAddDialog}
-              className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#1677F9] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#1677F9]/15 transition-all hover:-translate-y-0.5 hover:bg-[#3189FF] hover:shadow-[#1677F9]/25"
+              className="inline-flex w-full shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#1677F9] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#1677F9]/15 transition-all hover:-translate-y-0.5 hover:bg-[#3189FF] hover:shadow-[#1677F9]/25 sm:w-auto"
             >
               <span className="text-xl leading-none">+</span>
               Add customer
@@ -429,80 +429,80 @@ export default function CustomersPage() {
           </div>
 
           {/* Summary cards */}
-          <div className="mb-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mb-6 grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:mb-7 sm:gap-4 lg:grid-cols-3">
 
             {/* Total customers */}
-            <div className="group relative overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-5 transition-all hover:border-[#1677F9]/35">
+            <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-4 transition-all hover:border-[#1677F9]/35 sm:p-5">
               <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#1677F9]/[0.08] blur-3xl transition-all group-hover:bg-[#1677F9]/[0.14]" />
 
-              <div className="relative flex items-start justify-between">
-                <div>
+              <div className="relative flex items-start justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-[#AAB8CC]">
                     Total customers
                   </p>
 
-                  <p className="mt-4 text-3xl font-semibold tracking-tight text-white">
+                  <p className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-3xl">
                     {loading ? "—" : customers.length}
                   </p>
 
-                  <p className="mt-2 text-xs text-[#77879D]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#77879D]">
                     Customer records in your workspace
                   </p>
                 </div>
 
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#1677F9]/20 bg-[#1677F9]/10 text-xl text-[#65A5FF]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#1677F9]/20 bg-[#1677F9]/10 text-xl text-[#65A5FF] sm:h-11 sm:w-11">
                   ♙
                 </div>
               </div>
             </div>
 
             {/* Current view */}
-            <div className="group relative overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-5 transition-all hover:border-[#9945E8]/35">
+            <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-4 transition-all hover:border-[#9945E8]/35 sm:p-5">
               <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#9945E8]/[0.07] blur-3xl" />
 
-              <div className="relative flex items-start justify-between">
-                <div>
+              <div className="relative flex items-start justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-[#AAB8CC]">
                     Current view
                   </p>
 
-                  <p className="mt-4 text-3xl font-semibold tracking-tight text-white">
+                  <p className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-3xl">
                     {loading ? "—" : filteredCount}
                   </p>
 
-                  <p className="mt-2 text-xs text-[#77879D]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#77879D]">
                     {search
                       ? "Customers matching your search"
                       : "Customers matching current filters"}
                   </p>
                 </div>
 
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#9945E8]/20 bg-[#9945E8]/10 text-xl text-[#B984F1]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#9945E8]/20 bg-[#9945E8]/10 text-xl text-[#B984F1] sm:h-11 sm:w-11">
                   ◫
                 </div>
               </div>
             </div>
 
             {/* Recently added */}
-            <div className="group relative overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-5 transition-all hover:border-[#16B978]/35 sm:col-span-2 lg:col-span-1">
+            <div className="group relative col-span-1 min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-4 transition-all hover:border-[#16B978]/35 min-[390px]:col-span-2 lg:col-span-1 sm:p-5">
               <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B978]/[0.07] blur-3xl" />
 
-              <div className="relative flex items-start justify-between">
-                <div>
+              <div className="relative flex items-start justify-between gap-3">
+                <div className="min-w-0">
                   <p className="text-sm font-medium text-[#AAB8CC]">
                     Added this month
                   </p>
 
-                  <p className="mt-4 text-3xl font-semibold tracking-tight text-white">
+                  <p className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-3xl">
                     {loading ? "—" : recentlyAdded}
                   </p>
 
-                  <p className="mt-2 text-xs text-[#77879D]">
+                  <p className="mt-2 text-xs leading-relaxed text-[#77879D]">
                     New customer records this month
                   </p>
                 </div>
 
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#16B978]/20 bg-[#16B978]/10 text-xl text-[#36D99A]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#16B978]/20 bg-[#16B978]/10 text-xl text-[#36D99A] sm:h-11 sm:w-11">
                   ↗
                 </div>
               </div>
@@ -510,11 +510,11 @@ export default function CustomersPage() {
           </div>
 
           {/* Customer table */}
-          <div className="overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] shadow-xl shadow-black/20">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] shadow-xl shadow-black/20">
 
             {/* Table header and toolbar */}
-            <div className="flex flex-col gap-5 border-b border-[#1D2B40] p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-              <div>
+            <div className="flex min-w-0 flex-col gap-4 border-b border-[#1D2B40] p-4 sm:gap-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h2 className="text-base font-semibold text-white">
                     All customers
@@ -525,13 +525,13 @@ export default function CustomersPage() {
                   </span>
                 </div>
 
-                <p className="mt-1.5 text-xs text-[#77879D]">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#77879D]">
                   View, search and manage your customer database.
                 </p>
               </div>
 
-              <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
-                <div className="relative w-full sm:w-[280px]">
+              <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row lg:w-auto">
+                <div className="relative w-full min-w-0 sm:w-[280px]">
                   <svg
                     className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77879D]"
                     viewBox="0 0 24 24"
@@ -573,7 +573,7 @@ export default function CustomersPage() {
 
             {/* Loading */}
             {loading ? (
-              <div className="flex flex-col items-center justify-center py-24">
+              <div className="flex flex-col items-center justify-center py-20 sm:py-24">
                 <div className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-[#26364C] border-t-[#1677F9]" />
 
                 <p className="text-sm font-medium text-[#D5DFEC]">
@@ -585,13 +585,13 @@ export default function CustomersPage() {
                 </p>
               </div>
             ) : error && !dialogOpen ? (
-              <div className="m-5 rounded-xl border border-red-500/20 bg-red-500/10 p-5 text-sm text-red-300">
+              <div className="m-4 rounded-xl border border-red-500/20 bg-red-500/10 p-4 text-sm text-red-300 sm:m-5 sm:p-5">
                 {error}
               </div>
             ) : (
               <>
                 {/* Table */}
-                <div className="overflow-x-auto">
+                <div className="w-full overflow-x-auto overscroll-x-contain">
                   <table className="w-full min-w-[850px] text-left">
                     <thead className="bg-[#111C2D]">
                       {table.getHeaderGroups().map((headerGroup) => (
@@ -659,7 +659,7 @@ export default function CustomersPage() {
                         <tr>
                           <td
                             colSpan={columns.length}
-                            className="px-6 py-24 text-center"
+                            className="px-4 py-20 text-center sm:px-6 sm:py-24"
                           >
                             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#26364C] bg-[#111C2D] text-2xl text-[#65A5FF]">
                               ♙
@@ -671,7 +671,7 @@ export default function CustomersPage() {
                                 : "No customers yet"}
                             </p>
 
-                            <p className="mt-2 text-sm text-[#8190A5]">
+                            <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#8190A5]">
                               {search
                                 ? "Try adjusting your search to find what you're looking for."
                                 : "Your customer database is empty. Add your first customer to get started."}
@@ -694,8 +694,8 @@ export default function CustomersPage() {
                 </div>
 
                 {/* Pagination */}
-                <div className="flex flex-col items-center justify-between gap-4 border-t border-[#1D2B40] px-5 py-5 sm:flex-row sm:px-6">
-                  <p className="text-xs text-[#8190A5]">
+                <div className="flex min-w-0 flex-col items-center justify-between gap-4 border-t border-[#1D2B40] px-4 py-4 sm:flex-row sm:px-6 sm:py-5">
+                  <p className="text-center text-xs text-[#8190A5] sm:text-left">
                     Showing{" "}
                     <span className="font-semibold text-[#EDF3FC]">
                       {firstItem}–{lastItem}
@@ -707,12 +707,12 @@ export default function CustomersPage() {
                     customers
                   </p>
 
-                  <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => table.previousPage()}
                       disabled={!table.getCanPreviousPage()}
-                      className="rounded-lg border border-[#26364C] px-3 py-2 text-xs font-medium text-[#AAB8CC] transition hover:border-[#1677F9]/50 hover:text-[#65A5FF] disabled:cursor-not-allowed disabled:opacity-30"
+                      className="rounded-lg border border-[#26364C] px-2.5 py-2 text-xs font-medium text-[#AAB8CC] transition hover:border-[#1677F9]/50 hover:text-[#65A5FF] disabled:cursor-not-allowed disabled:opacity-30 sm:px-3"
                     >
                       Previous
                     </button>
@@ -739,7 +739,7 @@ export default function CustomersPage() {
                       type="button"
                       onClick={() => table.nextPage()}
                       disabled={!table.getCanNextPage()}
-                      className="rounded-lg border border-[#26364C] px-3 py-2 text-xs font-medium text-[#AAB8CC] transition hover:border-[#1677F9]/50 hover:text-[#65A5FF] disabled:cursor-not-allowed disabled:opacity-30"
+                      className="rounded-lg border border-[#26364C] px-2.5 py-2 text-xs font-medium text-[#AAB8CC] transition hover:border-[#1677F9]/50 hover:text-[#65A5FF] disabled:cursor-not-allowed disabled:opacity-30 sm:px-3"
                     >
                       Next
                     </button>
@@ -749,7 +749,7 @@ export default function CustomersPage() {
             )}
           </div>
 
-          <p className="mt-7 text-center text-[10px] tracking-wide text-[#52647D]">
+          <p className="mt-6 text-center text-[10px] tracking-wide text-[#52647D] sm:mt-7">
             FLOW CRM · CUSTOMER MANAGEMENT
           </p>
         </div>
@@ -757,7 +757,7 @@ export default function CustomersPage() {
         {/* Add / Edit Customer Dialog */}
         {dialogOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#030812]/85 p-4 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#030812]/85 p-3 backdrop-blur-md sm:p-4"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) closeDialog();
             }}
@@ -766,13 +766,13 @@ export default function CustomersPage() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="customer-dialog-title"
-              className="my-auto w-full max-w-[460px] overflow-hidden rounded-2xl border border-[#26364C] bg-[#0B1526] shadow-2xl shadow-black/50"
+              className="my-auto max-h-[calc(100dvh-24px)] w-full max-w-[460px] overflow-y-auto rounded-2xl border border-[#26364C] bg-[#0B1526] shadow-2xl shadow-black/50 sm:max-h-[calc(100dvh-32px)]"
             >
               {/* Modal header */}
-              <div className="flex items-start justify-between border-b border-[#1D2B40] p-6">
-                <div>
+              <div className="flex items-start justify-between gap-3 border-b border-[#1D2B40] p-4 sm:p-6">
+                <div className="min-w-0">
                   <div className="mb-2 flex items-center gap-2">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#1677F9]" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#1677F9]" />
 
                     <span className="text-[10px] font-bold tracking-[0.18em] text-[#65A5FF]">
                       CUSTOMER MANAGEMENT
@@ -781,14 +781,14 @@ export default function CustomersPage() {
 
                   <h2
                     id="customer-dialog-title"
-                    className="text-xl font-semibold text-white"
+                    className="text-lg font-semibold text-white sm:text-xl"
                   >
                     {editingCustomer
                       ? "Edit customer"
                       : "Add new customer"}
                   </h2>
 
-                  <p className="mt-1.5 text-sm text-[#9BAAC0]">
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#9BAAC0]">
                     {editingCustomer
                       ? "Update this customer's information."
                       : "Add a new customer to your workspace."}
@@ -807,8 +807,8 @@ export default function CustomersPage() {
               </div>
 
               {/* Modal form */}
-              <form onSubmit={handleSubmit} className="p-6">
-                <div className="space-y-5">
+              <form onSubmit={handleSubmit} className="p-4 sm:p-6">
+                <div className="space-y-4 sm:space-y-5">
                   <div>
                     <label
                       htmlFor="customer-name"
@@ -889,7 +889,7 @@ export default function CustomersPage() {
                 )}
 
                 {/* Modal actions */}
-                <div className="mt-7 flex gap-3 border-t border-[#1D2B40] pt-5">
+                <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#1D2B40] pt-5 min-[400px]:flex-row sm:mt-7">
                   <button
                     type="button"
                     onClick={closeDialog}

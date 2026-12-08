@@ -4,14 +4,38 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
   try {
+    // Prevent cross-origin deletion requests.
+    const origin = request.headers.get("origin");
+    const requestOrigin = new URL(request.url).origin;
+
+    if (!origin || origin !== requestOrigin) {
+      return NextResponse.json(
+        { error: "Invalid request origin." },
+        { status: 403 }
+      );
+    }
+
     const cookieStore = await cookies();
 
-    // Authenticate the currently logged-in user
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
+      console.error("Missing required Supabase environment variables.");
+
+      return NextResponse.json(
+        { error: "Server configuration error." },
+        { status: 500 }
+      );
+    }
+
+    // Verify the current authenticated user.
     const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      supabaseUrl,
+      supabaseAnonKey,
       {
         cookies: {
           getAll() {
@@ -38,10 +62,10 @@ export async function DELETE() {
       );
     }
 
-    // Admin client: server-side only
+    // Admin client is used only on the server.
     const admin = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
+      supabaseUrl,
+      serviceRoleKey,
       {
         auth: {
           autoRefreshToken: false,
@@ -50,29 +74,104 @@ export async function DELETE() {
       }
     );
 
-    // Delete the authenticated user's account
-    const { error: deleteError } =
-      await admin.auth.admin.deleteUser(user.id);
+    // 1. Find the user's avatar files.
+    const { data: avatarFiles, error: avatarListError } =
+      await admin.storage
+        .from("avatars")
+        .list(user.id, { limit: 1000 });
 
-    if (deleteError) {
+    if (avatarListError) {
+      console.error("Avatar listing failed:", avatarListError.message);
+
       return NextResponse.json(
-        { error: deleteError.message },
+        { error: "Unable to prepare account file cleanup." },
         { status: 500 }
       );
     }
 
+    // 2. Remove the user's avatar files.
+    if (avatarFiles && avatarFiles.length > 0) {
+      const avatarPaths = avatarFiles.map(
+        (file) => `${user.id}/${file.name}`
+      );
+
+      const { error: avatarDeleteError } = await admin.storage
+        .from("avatars")
+        .remove(avatarPaths);
+
+      if (avatarDeleteError) {
+        console.error(
+          "Avatar deletion failed:",
+          avatarDeleteError.message
+        );
+
+        return NextResponse.json(
+          { error: "Unable to remove your account files." },
+          { status: 500 }
+        );
+      }
+    }
+
+    // 3. Delete all business records in a database transaction.
+    const { error: cleanupError } = await admin.rpc(
+      "delete_user_business_data",
+      {
+        p_user_id: user.id,
+      }
+    );
+
+    if (cleanupError) {
+      console.error(
+        "Business data cleanup failed:",
+        cleanupError.message
+      );
+
+      return NextResponse.json(
+        { error: "Unable to remove your account data." },
+        { status: 500 }
+      );
+    }
+
+    // 4. Delete the Auth user.
+    // The profiles row is removed through its existing CASCADE constraint.
+    const { error: deleteError } =
+      await admin.auth.admin.deleteUser(user.id);
+
+    if (deleteError) {
+      console.error("Auth account deletion failed:", deleteError.message);
+
+      return NextResponse.json(
+        { error: "Unable to complete account deletion. Please try again." },
+        { status: 500 }
+      );
+    }
+
+    // 5. Clear Supabase authentication cookies.
     const response = NextResponse.json({
       success: true,
       message: "Your account has been deleted.",
     });
 
-    response.cookies.set("sb-yvkweofmwommmddjsrst-auth-token", "", {
-      path: "/",
-      expires: new Date(0),
+    const authCookies = cookieStore
+      .getAll()
+      .filter(
+        (cookie) =>
+          cookie.name.startsWith("sb-") &&
+          cookie.name.includes("-auth-token")
+      );
+
+    authCookies.forEach(({ name }) => {
+      response.cookies.set(name, "", {
+        path: "/",
+        expires: new Date(0),
+        maxAge: 0,
+      });
     });
 
     return response;
-  } catch {
+  } catch (error) {
+    console.error("Account deletion route error:", error);
+
     return NextResponse.json(
       { error: "Something went wrong while deleting your account." },
       { status: 500 }

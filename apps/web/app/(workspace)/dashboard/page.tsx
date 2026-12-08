@@ -262,10 +262,10 @@ function SectionCard({
 }) {
   return (
     <section
-      className={`rounded-xl border border-[#202D40] bg-[#101B2B] p-5 sm:p-6 ${className}`}
+      className={`min-w-0 rounded-xl border border-[#202D40] bg-[#101B2B] p-4 sm:p-6 ${className}`}
     >
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-[15px] font-semibold tracking-tight text-[#E8EDF5]">
             {title}
           </h2>
@@ -317,19 +317,19 @@ function MetricCard({
   }[color];
 
   return (
-    <div className="group relative overflow-hidden rounded-xl border border-[#202D40] bg-[#101B2B] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-[#34445B]">
+    <div className="group relative min-w-0 overflow-hidden rounded-xl border border-[#202D40] bg-[#101B2B] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#34445B] sm:p-5">
       <div className="flex items-center justify-between gap-3">
         <p className="text-[13px] font-medium text-[#A8B4C7]">
           {label}
         </p>
         <span
-          className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg ${styles.icon}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-lg ${styles.icon}`}
         >
           {icon}
         </span>
       </div>
 
-      <p className={`mt-6 break-words text-[29px] font-bold tracking-tight ${styles.value}`}>
+      <p className={`mt-5 break-words text-[25px] font-bold tracking-tight sm:mt-6 sm:text-[29px] ${styles.value}`}>
         {value}
       </p>
 
@@ -681,18 +681,18 @@ export default function DashboardPage() {
     RANGE_OPTIONS.find((item) => item.value === range)?.label;
 
   return (
-    <div className="min-h-screen bg-[#080D18] px-5 py-7 text-[#E8EDF5] sm:px-7 lg:px-9">
-      <div className="mx-auto max-w-[1600px] space-y-7">
+    <div className="min-h-screen w-full min-w-0 bg-[#080D18] px-4 py-5 text-[#E8EDF5] sm:px-7 sm:py-7 lg:px-9">
+      <div className="mx-auto w-full max-w-[1600px] min-w-0 space-y-6 sm:space-y-7">
 
         {/* Header */}
         <header className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
-          <div>
+          <div className="min-w-0">
             <div className="mb-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[2px] text-[#5799F5]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#2685F5]" />
               BUSINESS OVERVIEW
             </div>
 
-            <h1 className="text-[32px] font-bold tracking-tight text-[#F1F5FA] sm:text-[36px]">
+            <h1 className="text-[28px] font-bold tracking-tight text-[#F1F5FA] sm:text-[36px]">
               Dashboard
             </h1>
 
@@ -701,13 +701,13 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
             <select
               value={range}
               onChange={(event) =>
                 setRange(event.target.value as DateRange)
               }
-              className="h-10 rounded-lg border border-[#26364B] bg-[#101B2B] px-4 text-sm text-[#DCE5F2] outline-none transition focus:border-[#2879E5]"
+              className="h-10 w-full rounded-lg border border-[#26364B] bg-[#101B2B] px-4 text-sm text-[#DCE5F2] outline-none transition focus:border-[#2879E5] sm:w-auto"
             >
               {RANGE_OPTIONS.map((option) => (
                 <option
@@ -723,7 +723,7 @@ export default function DashboardPage() {
             <button
               onClick={loadDashboard}
               disabled={loading}
-              className="flex h-10 items-center gap-2 rounded-lg border border-[#26364B] bg-[#101B2B] px-4 text-sm font-medium text-[#DCE5F2] transition hover:border-[#2879E5]/50 hover:bg-[#172337] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-[#26364B] bg-[#101B2B] px-4 text-sm font-medium text-[#DCE5F2] transition hover:border-[#2879E5]/50 hover:bg-[#172337] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
               <span className={loading ? "animate-spin" : ""}>↻</span>
               Refresh
@@ -756,7 +756,7 @@ export default function DashboardPage() {
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:gap-4 xl:grid-cols-4">
             <MetricCard
               label="Gross revenue"
               value={money(revenue)}
@@ -789,10 +789,10 @@ export default function DashboardPage() {
         </section>
 
         {/* Revenue and business insights */}
-        <section className="grid gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
+        <section className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(280px,0.8fr)]">
 
           {/* Revenue chart */}
-          <div className="rounded-xl border border-[#202D40] bg-[#101B2B] p-5 sm:p-6">
+          <div className="min-w-0 rounded-xl border border-[#202D40] bg-[#101B2B] p-4 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[1.7px] text-[#8190A5]">
@@ -812,9 +812,9 @@ export default function DashboardPage() {
             </div>
 
             <div className="mt-7 flex flex-wrap items-end justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-[#8190A5]">Total revenue</p>
-                <p className="mt-2 text-[32px] font-bold tracking-tight text-[#E8EDF5]">
+                <p className="mt-2 break-words text-[27px] font-bold tracking-tight text-[#E8EDF5] sm:text-[32px]">
                   {money(revenue)}
                 </p>
               </div>
@@ -843,7 +843,7 @@ export default function DashboardPage() {
               </div>
             ) : (
               <>
-                <div className="relative mt-5 h-[225px] w-full">
+                <div className="relative mt-5 h-[200px] w-full sm:h-[225px]">
                   <div className="absolute inset-0 flex flex-col justify-between">
                     {[0, 1, 2, 3, 4].map((line) => (
                       <div
@@ -939,7 +939,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Quick insights */}
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="rounded-xl border border-[#26364B] bg-[#101B2B] p-5">
               <div className="flex items-center justify-between">
                 <p className="text-[10px] font-semibold uppercase tracking-[1.5px] text-[#91A0B5]">
@@ -949,7 +949,7 @@ export default function DashboardPage() {
                   ₹
                 </span>
               </div>
-              <p className="mt-5 text-[27px] font-bold text-purple-400">
+              <p className="mt-5 break-words text-[27px] font-bold text-purple-400">
                 {money(averageOrderValue)}
               </p>
               <p className="mt-2 text-xs text-[#8190A5]">
@@ -1010,12 +1010,12 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4">
             {quickActions.map((action) => (
               <Link
                 key={action.title}
                 href={action.href}
-                className="group flex items-center gap-4 rounded-xl border border-[#202D40] bg-[#101B2B] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#34445B] hover:bg-[#172337]"
+                className="group flex min-w-0 items-center gap-4 rounded-xl border border-[#202D40] bg-[#101B2B] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#34445B] hover:bg-[#172337]"
               >
                 <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-xl ${action.color}`}>
                   {action.icon}
@@ -1037,7 +1037,7 @@ export default function DashboardPage() {
         </section>
 
         {/* Category sales and top customers */}
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
           <SectionCard
             title="Sales by category"
             subtitle="Revenue contribution by product category"
@@ -1151,7 +1151,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Best sellers and oldest orders */}
-        <div className="grid gap-5 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-5 xl:grid-cols-2">
           <SectionCard
             title="Best sellers"
             subtitle="Products ranked by units sold"
@@ -1234,7 +1234,7 @@ export default function DashboardPage() {
                   <Link
                     key={order.id}
                     href={`/orders/${order.id}`}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-3 transition hover:border-[#26364B] hover:bg-[#172337]"
+                    className="flex min-w-0 items-center justify-between gap-3 rounded-lg border border-transparent px-3 py-3 transition hover:border-[#26364B] hover:bg-[#172337]"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-[#E8EDF5]">
@@ -1250,7 +1250,7 @@ export default function DashboardPage() {
                         {money(order.total)}
                       </p>
                       <span
-                        className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${getStatusStyle(order.status)}`}
+                        className={`mt-1 inline-flex max-w-[130px] rounded-full border px-2 py-0.5 text-[10px] font-medium ${getStatusStyle(order.status)}`}
                       >
                         {order.status}
                       </span>
@@ -1292,7 +1292,7 @@ export default function DashboardPage() {
               </Link>
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="-mx-1 overflow-x-auto">
               <table className="w-full min-w-[600px] text-left">
                 <thead>
                   <tr className="border-b border-[#26364B] text-[10px] font-semibold uppercase tracking-[1.3px] text-[#8190A5]">
