@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect, FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "../lib/supabase";
@@ -17,23 +17,16 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showSplash, setShowSplash] = useState(false);
-  const [splashExiting, setSplashExiting] = useState(false);
 
+  // Keep the splash visible until dashboard navigation completes.
   useEffect(() => {
     if (!showSplash) return;
 
-    const fadeTimer = setTimeout(() => {
-      setSplashExiting(true);
-    }, 4600);
-
     const navigationTimer = setTimeout(() => {
       router.replace("/dashboard");
-    }, 5200);
+    }, 4600);
 
-    return () => {
-      clearTimeout(fadeTimer);
-      clearTimeout(navigationTimer);
-    };
+    return () => clearTimeout(navigationTimer);
   }, [showSplash, router]);
 
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
@@ -339,16 +332,13 @@ export default function LoginPage() {
 
       {/* FLOW INTRO SPLASH SCREEN */}
       {showSplash && (
-        <div
-          className={`flow-splash fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#080D18] ${
-            splashExiting ? "flow-splash-exit" : ""
-          }`}
-        >
+        <div className="flow-splash fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-[#080D18]">
+
           {/* Background atmosphere */}
           <div className="flow-ambient flow-ambient-one" />
           <div className="flow-ambient flow-ambient-two" />
 
-          {/* Subtle background texture */}
+          {/* Background texture */}
           <div className="flow-grid" />
 
           <div className="relative z-10 flex w-full flex-col items-center px-6">
@@ -402,11 +392,6 @@ export default function LoginPage() {
       <style jsx global>{`
         .flow-splash {
           animation: flow-background-in 700ms ease-out both;
-        }
-
-        .flow-splash-exit {
-          animation: flow-background-out 600ms ease-in both;
-          pointer-events: none;
         }
 
         .flow-ambient {
@@ -499,11 +484,6 @@ export default function LoginPage() {
           to { opacity: 1; }
         }
 
-        @keyframes flow-background-out {
-          from { opacity: 1; }
-          to { opacity: 0; }
-        }
-
         @keyframes flow-ambient-in {
           from { opacity: 0; }
           to { opacity: 1; }
@@ -519,9 +499,7 @@ export default function LoginPage() {
             opacity: 0;
             transform: translateY(35px) rotateX(-65deg) scale(0.85);
           }
-          65% {
-            opacity: 1;
-          }
+          65% { opacity: 1; }
           100% {
             opacity: 1;
             transform: translateY(0) rotateX(0) scale(1);

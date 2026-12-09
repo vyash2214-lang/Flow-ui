@@ -3,15 +3,25 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(request: NextRequest) {
-  const requestUrl = new URL(request.url);
-  const code = requestUrl.searchParams.get("code");
+  const code = request.nextUrl.searchParams.get("code");
+  const requestedNext = request.nextUrl.searchParams.get("next");
+
+  // Only allow safe, internal redirect paths.
+  const next =
+    requestedNext &&
+    requestedNext.startsWith("/") &&
+    !requestedNext.startsWith("//")
+      ? requestedNext
+      : "/auth/verified";
 
   if (!code) {
-    return NextResponse.redirect(new URL("/?error=verification_failed", request.url));
+    return NextResponse.redirect(
+      new URL("/?error=authentication_failed", request.url)
+    );
   }
 
   let response = NextResponse.redirect(
-    new URL("/dashboard", request.url)
+    new URL(next, request.url)
   );
 
   const supabase = createServerClient(
@@ -23,17 +33,21 @@ export async function GET(request: NextRequest) {
           return request.cookies.getAll();
         },
 
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
           });
 
           response = NextResponse.redirect(
-            new URL("/dashboard", request.url)
+            new URL(next, request.url)
           );
 
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
+          });
+
+          Object.entries(headers).forEach(([key, value]) => {
+            response.headers.set(key, value);
           });
         },
       },
@@ -43,8 +57,10 @@ export async function GET(request: NextRequest) {
   const { error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
+    console.error("Authentication callback failed:", error.message);
+
     return NextResponse.redirect(
-      new URL("/?error=verification_failed", request.url)
+      new URL("/?error=authentication_failed", request.url)
     );
   }
 
