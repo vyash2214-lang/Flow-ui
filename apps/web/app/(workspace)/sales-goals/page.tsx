@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -13,8 +14,13 @@ type Order = {
   id: string;
   order_date: string;
   status: string;
-  total_amount: number;
   currency_code: string | null;
+};
+
+type OrderItem = {
+  order_id: string;
+  quantity: number;
+  unit_price: number;
 };
 
 const supabase = createClient();
@@ -50,6 +56,7 @@ const cardClass =
 export default function SalesGoalsPage() {
   const [targets, setTargets] = useState<SalesTarget[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [targetInput, setTargetInput] = useState("");
@@ -83,7 +90,7 @@ export default function SalesGoalsPage() {
 
       supabase
         .from("orders")
-        .select("id, order_date, status, total_amount, currency_code")
+        .select("id, order_date, status, currency_code")
         .eq("user_id", user.id)
         .neq("status", "Cancelled")
         .order("order_date", { ascending: false }),
@@ -101,14 +108,51 @@ export default function SalesGoalsPage() {
       return;
     }
 
+    const fetchedOrders = orderResult.data || [];
+    const orderIds = fetchedOrders.map((order) => order.id);
+
+    let fetchedItems: OrderItem[] = [];
+
+    if (orderIds.length > 0) {
+      const itemResult = await supabase
+        .from("order_items")
+        .select("order_id, quantity, unit_price")
+        .in("order_id", orderIds);
+
+      if (itemResult.error) {
+        setError(itemResult.error.message);
+        setLoading(false);
+        return;
+      }
+
+      fetchedItems = (itemResult.data || []) as OrderItem[];
+    }
+
     setTargets(targetResult.data || []);
-    setOrders(orderResult.data || []);
+    setOrders(fetchedOrders);
+    setOrderItems(fetchedItems);
     setLoading(false);
   }, []);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const orderRevenue = useMemo(() => {
+    const revenueByOrder = new Map<string, number>();
+
+    orderItems.forEach((item) => {
+      const itemRevenue =
+        Number(item.quantity || 0) * Number(item.unit_price || 0);
+
+      revenueByOrder.set(
+        item.order_id,
+        (revenueByOrder.get(item.order_id) || 0) + itemRevenue
+      );
+    });
+
+    return revenueByOrder;
+  }, [orderItems]);
 
   const selectedTarget = targets.find(
     (target) => target.target_month === selectedMonth
@@ -122,7 +166,7 @@ export default function SalesGoalsPage() {
   }, [orders, selectedMonth]);
 
   const actualRevenue = selectedMonthOrders.reduce(
-    (sum, order) => sum + Number(order.total_amount || 0),
+    (sum, order) => sum + (orderRevenue.get(order.id) || 0),
     0
   );
 
@@ -143,7 +187,10 @@ export default function SalesGoalsPage() {
       (order) =>
         getMonthDate(new Date(order.order_date)) === previousMonth
     )
-    .reduce((sum, order) => sum + Number(order.total_amount || 0), 0);
+    .reduce(
+      (sum, order) => sum + (orderRevenue.get(order.id) || 0),
+      0
+    );
 
   const revenueChange =
     previousRevenue > 0
@@ -227,19 +274,15 @@ export default function SalesGoalsPage() {
   return (
     <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
-
-        {/* Header */}
         <header className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center sm:gap-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
               <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
               Performance
             </div>
-
             <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
               Sales Goals
             </h1>
-
             <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
               Set revenue targets and track your business performance.
             </p>
@@ -254,7 +297,6 @@ export default function SalesGoalsPage() {
           </button>
         </header>
 
-        {/* Feedback */}
         {error && (
           <div className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] px-4 py-3.5 text-sm text-red-300">
             <span className="mt-0.5 shrink-0">!</span>
@@ -269,7 +311,6 @@ export default function SalesGoalsPage() {
           </div>
         )}
 
-        {/* Period selector and metrics */}
         <section className={`${cardClass} p-4 sm:p-6`}>
           <div className="flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="min-w-0">
@@ -312,7 +353,6 @@ export default function SalesGoalsPage() {
             </div>
           </div>
 
-          {/* Metrics */}
           <div className="mt-5 grid grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4 sm:mt-6">
             <div className="min-w-0 rounded-xl border border-blue-500/15 bg-blue-500/[0.055] p-4">
               <div className="flex items-center justify-between gap-2">
@@ -397,7 +437,6 @@ export default function SalesGoalsPage() {
             </div>
           </div>
 
-          {/* Main progress */}
           <div className="mt-5 min-w-0 rounded-xl border border-[#26364D] bg-[#0E192A] p-4 sm:mt-7 sm:p-5">
             <div className="mb-4 flex min-w-0 flex-col justify-between gap-3 min-[420px]:flex-row min-[420px]:items-center">
               <div className="min-w-0">
@@ -406,7 +445,6 @@ export default function SalesGoalsPage() {
                   Revenue performance for {formatMonth(selectedMonth)}
                 </p>
               </div>
-
               <span className="self-start rounded-lg border border-blue-500/20 bg-blue-500/10 px-3 py-1.5 text-sm font-semibold text-blue-300 min-[420px]:shrink-0">
                 {achievement.toFixed(1)}%
               </span>
@@ -446,9 +484,7 @@ export default function SalesGoalsPage() {
           </div>
         </section>
 
-        {/* Target configuration and summary */}
         <section className="grid min-w-0 gap-5 lg:grid-cols-2">
-          {/* Set target */}
           <div className={`${cardClass} p-4 sm:p-6`}>
             <div className="flex min-w-0 items-start justify-between gap-3">
               <div className="min-w-0">
@@ -466,7 +502,6 @@ export default function SalesGoalsPage() {
               <label className="mb-2 block text-sm font-medium text-slate-300">
                 Revenue target (INR)
               </label>
-
               <div className="relative">
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-slate-500">
                   ₹
@@ -485,7 +520,6 @@ export default function SalesGoalsPage() {
                   className={`${inputClass} pl-9`}
                 />
               </div>
-
               <p className="mt-2 text-xs leading-relaxed text-slate-500">
                 Enter the total revenue you want to achieve this month.
               </p>
@@ -510,7 +544,6 @@ export default function SalesGoalsPage() {
             )}
           </div>
 
-          {/* Performance summary */}
           <div className={`${cardClass} p-4 sm:p-6`}>
             <div className="min-w-0">
               <h2 className="text-lg font-semibold">Performance summary</h2>
@@ -567,7 +600,6 @@ export default function SalesGoalsPage() {
                     {formatCurrency(previousRevenue)}
                   </p>
                 </div>
-
                 <div className="min-w-0 min-[420px]:text-right">
                   <p className="text-xs text-slate-500">Month-over-month</p>
                   <p
@@ -591,7 +623,6 @@ export default function SalesGoalsPage() {
           </div>
         </section>
 
-        {/* Target history */}
         <section className={`${cardClass} overflow-hidden`}>
           <div className="border-b border-[#26364D] p-4 sm:p-6">
             <h2 className="text-lg font-semibold">Target history</h2>
@@ -637,7 +668,7 @@ export default function SalesGoalsPage() {
                       )
                       .reduce(
                         (sum, order) =>
-                          sum + Number(order.total_amount || 0),
+                          sum + (orderRevenue.get(order.id) || 0),
                         0
                       );
 
