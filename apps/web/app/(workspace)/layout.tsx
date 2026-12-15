@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import Link from "next/link";
 import Sidebar from "../components/Sidebar";
 
 export default function WorkspaceLayout({
@@ -32,14 +33,22 @@ export default function WorkspaceLayout({
               aria-label="Open navigation menu"
               aria-expanded={sidebarOpen}
               aria-controls="flow-sidebar"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#26364D] bg-[#14233B] text-xl text-[#E8EDF5] transition-colors hover:bg-[#1E3150]"
+              className="flow-button flex h-10 w-10 items-center justify-center rounded-lg border border-[#26364D] bg-[#14233B] text-xl text-[#E8EDF5] hover:border-[#2879E5] hover:bg-[#1E3150]"
             >
               ☰
             </button>
 
-            <span className="text-lg font-bold tracking-tight text-[#F1F5FA]">
-              Flow<span className="text-[#2581F5]">.</span>
-            </span>
+            {/* Flow logo - navigates to Dashboard */}
+            <Link
+              href="/dashboard"
+              aria-label="Flow home - Dashboard"
+              title="Go to Dashboard"
+              className="rounded-md outline-none transition-opacity duration-200 hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[#D4AF37] focus-visible:ring-offset-4 focus-visible:ring-offset-[#0B1426]"
+            >
+              <span className="text-lg font-bold tracking-tight text-[#F1F5FA]">
+                Flow<span className="text-[#2581F5]">.</span>
+              </span>
+            </Link>
           </div>
 
           <span className="text-[10px] font-medium uppercase tracking-[1.2px] text-[#8190A7]">
@@ -47,9 +56,11 @@ export default function WorkspaceLayout({
           </span>
         </header>
 
-        {/* Page content */}
+        {/* Main page content */}
         <main className="min-w-0 flex-1 bg-[#0B1426]">
-          {children}
+          <div key="workspace-content" className="min-h-full">
+            {children}
+          </div>
         </main>
       </div>
     </div>

@@ -62,6 +62,33 @@
     --sidebar-accent-foreground: #FFFFFF;
     --sidebar-border: #1C293C;
     --sidebar-ring: #2879E5;
+
+    /* =====================================
+       FLOW SPACING SYSTEM
+    ===================================== */
+
+    --page-padding: 1.5rem;
+    --section-gap: 1.5rem;
+    --card-padding: 1.25rem;
+    --element-gap: 1rem;
+
+    /* =====================================
+       FLOW COMPONENT TOKENS
+    ===================================== */
+
+    --card-radius: 0.75rem;
+    --control-height: 2.5rem;
+
+    --surface-hover: #17263B;
+    --surface-elevated: #172337;
+
+    /* =====================================
+       FLOW ANIMATION TOKENS
+    ===================================== */
+
+    --transition-fast: 150ms ease;
+    --transition-normal: 180ms ease;
+    --transition-smooth: 220ms ease;
 }
 
 /* =========================================
@@ -133,12 +160,13 @@
 
     html {
         min-height: 100%;
-        background: #080D18;
+        background: var(--background);
         scroll-behavior: smooth;
     }
 
     body {
         @apply bg-background text-foreground;
+
         min-height: 100vh;
         font-family: var(--font-sans), sans-serif;
         -webkit-font-smoothing: antialiased;
@@ -168,6 +196,15 @@
     :focus-visible {
         outline: 2px solid #2879E5;
         outline-offset: 2px;
+    }
+
+    input,
+    textarea,
+    select {
+        transition:
+            border-color 180ms ease,
+            box-shadow 180ms ease,
+            background-color 180ms ease;
     }
 }
 
@@ -210,5 +247,252 @@
             color 180ms ease,
             box-shadow 180ms ease,
             transform 180ms ease;
+    }
+
+    .flow-border-transition {
+        transition: border-color 180ms ease;
+    }
+
+    .flow-hover {
+        transition:
+            background-color 180ms ease,
+            border-color 180ms ease,
+            box-shadow 180ms ease,
+            transform 180ms ease;
+    }
+
+    .flow-hover:hover {
+        transform: translateY(-2px);
+    }
+
+    .flow-button {
+        transition:
+            background-color 180ms ease,
+            border-color 180ms ease,
+            color 180ms ease,
+            box-shadow 180ms ease,
+            transform 150ms ease;
+    }
+
+    .flow-button:active {
+        transform: scale(0.98);
+    }
+
+    /* =====================================
+       PAGE LAYOUT UTILITIES
+    ===================================== */
+
+    .flow-page {
+        width: 100%;
+        max-width: 1600px;
+        margin-inline: auto;
+        padding: var(--page-padding);
+    }
+
+    .flow-section {
+        display: flex;
+        flex-direction: column;
+        gap: var(--section-gap);
+    }
+
+    .flow-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--card-radius);
+        padding: var(--card-padding);
+    }
+
+    /* =====================================
+       PAGE ENTRANCE ANIMATION
+    ===================================== */
+
+    .flow-page-enter {
+        animation: flow-fade-up 300ms ease both;
+    }
+
+    .flow-fade-in {
+        animation: flow-fade-in 250ms ease both;
+    }
+
+    .flow-stagger > * {
+        animation: flow-fade-up 300ms ease both;
+    }
+
+    .flow-stagger > *:nth-child(2) {
+        animation-delay: 40ms;
+    }
+
+    .flow-stagger > *:nth-child(3) {
+        animation-delay: 80ms;
+    }
+
+    .flow-stagger > *:nth-child(4) {
+        animation-delay: 120ms;
+    }
+
+    .flow-stagger > *:nth-child(5) {
+        animation-delay: 160ms;
+    }
+
+    .flow-stagger > *:nth-child(6) {
+        animation-delay: 200ms;
+    }
+
+    /* =====================================
+       LOADING SKELETONS
+    ===================================== */
+
+    .flow-skeleton {
+        position: relative;
+        overflow: hidden;
+        background: #17263A;
+        border-radius: 0.5rem;
+    }
+
+    .flow-skeleton::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: translateX(-100%);
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgba(255, 255, 255, 0.055),
+            transparent
+        );
+        animation: flow-shimmer 1.5s infinite;
+    }
+
+    .flow-skeleton-text {
+        height: 0.75rem;
+        border-radius: 999px;
+    }
+
+    .flow-skeleton-title {
+        height: 1.25rem;
+        width: 45%;
+        border-radius: 0.375rem;
+    }
+
+    .flow-skeleton-card {
+        min-height: 110px;
+        border-radius: var(--card-radius);
+    }
+
+    /* =====================================
+       LOADING SPINNER
+    ===================================== */
+
+    .flow-spinner {
+        width: 20px;
+        height: 20px;
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-top-color: #65A5FF;
+        border-radius: 50%;
+        animation: flow-spin 700ms linear infinite;
+    }
+
+    /* =====================================
+       MODAL / DROPDOWN ANIMATIONS
+    ===================================== */
+
+    .flow-modal-enter {
+        animation: flow-modal-in 180ms ease both;
+    }
+
+    .flow-dropdown-enter {
+        transform-origin: top;
+        animation: flow-dropdown-in 160ms ease both;
+    }
+}
+
+/* =========================================
+   FLOW KEYFRAMES
+========================================= */
+
+@keyframes flow-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes flow-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes flow-shimmer {
+    100% {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes flow-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes flow-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes flow-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translateY(-5px) scaleY(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scaleY(1);
+    }
+}
+
+/* =========================================
+   RESPONSIVE SPACING
+========================================= */
+
+@media (max-width: 768px) {
+    :root,
+    .dark {
+        --page-padding: 1rem;
+        --section-gap: 1.125rem;
+        --card-padding: 1rem;
+        --element-gap: 0.75rem;
+    }
+}
+
+/* =========================================
+   ACCESSIBILITY
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
     }
 }

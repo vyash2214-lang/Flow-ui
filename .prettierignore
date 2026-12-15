@@ -5,3 +5,33 @@ node_modules/
 coverage/
 pnpm-lock.yaml
 .pnpm-store/
+
+
+const Person = {
+    name: "nigga",
+    age: 29,
+    address: {
+        location: "india",
+        area: 51,
+    }
+};
+
+
+function isObject(obj){
+    if(typeof obj == "object" && !Array.isArray(obj) && obj != null){
+        return true
+    }else{
+        return false;
+    }
+}
+
+
+for(const property in Person){
+    if(isObject(Person[property])){
+        for(const nestedProperty in Person[property]){
+            console.log(Person[property][nestedProperty]);
+        }
+    }else{
+        console.log(Person[property]);
+    }
+}
