@@ -54,18 +54,25 @@ interface CustomerOrder {
 }
 
 const inputClass =
-  "w-full rounded-xl border border-[#26364d] bg-[#0b1424] px-4 py-3 text-sm text-[#e8edf5] outline-none transition placeholder:text-[#64748b] focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15";
+  "w-full min-w-0 rounded-xl border border-[#2a3b54] bg-[#0b1424] px-4 py-3 text-sm text-[#e8edf5] outline-none transition placeholder:text-[#64748b] focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/15";
 
 const buttonPrimary =
-  "rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 const buttonSecondary =
-  "rounded-xl border border-[#2a3b54] bg-[#172337] px-4 py-2.5 text-sm font-medium text-[#cbd5e1] transition hover:border-blue-500/50 hover:bg-[#1c2c43]";
+  "inline-flex items-center justify-center rounded-xl border border-[#2a3b54] bg-[#172337] px-4 py-2.5 text-sm font-medium text-[#cbd5e1] transition hover:border-[#D4AF37]/50 hover:bg-[#1c2c43] disabled:cursor-not-allowed disabled:opacity-50";
+
+const cardClass =
+  "min-w-0 rounded-2xl border border-[#26364d] bg-[#111c2e]";
 
 function formatDate(value: string) {
   if (!value) return "—";
 
-  return new Date(value).toLocaleDateString("en-IN", {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -75,7 +82,11 @@ function formatDate(value: string) {
 function formatDateTime(value: string) {
   if (!value) return "—";
 
-  return new Date(value).toLocaleString("en-IN", {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return date.toLocaleString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -85,19 +96,21 @@ function formatDateTime(value: string) {
 }
 
 function formatCurrency(value: number, currency = "INR") {
+  const safeValue = Number.isFinite(value) ? value : 0;
+
   try {
     return new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: currency || "INR",
       maximumFractionDigits: 2,
-    }).format(value);
+    }).format(safeValue);
   } catch {
-    return `${currency || "INR"} ${value.toFixed(2)}`;
+    return `${currency || "INR"} ${safeValue.toFixed(2)}`;
   }
 }
 
 function getInitials(name: string) {
-  return name
+  return (name || "Customer")
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -106,21 +119,27 @@ function getInitials(name: string) {
 }
 
 function isOverdue(followup: CustomerFollowup) {
+  const dueDate = new Date(followup.due_date).getTime();
+
   return (
     followup.status === "pending" &&
-    new Date(followup.due_date).getTime() < Date.now()
+    Number.isFinite(dueDate) &&
+    dueDate < Date.now()
   );
 }
 
 function toLocalDateTimeInput(dateString: string) {
   const date = new Date(dateString);
+
+  if (Number.isNaN(date.getTime())) return "";
+
   const offset = date.getTimezoneOffset() * 60000;
 
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
+  const normalized = (status || "").toLowerCase();
 
   let styles = "border-slate-500/20 bg-slate-500/10 text-slate-300";
 
@@ -145,10 +164,49 @@ function StatusBadge({ status }: { status: string }) {
 
   return (
     <span
-      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium capitalize ${styles}`}
+      className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-medium capitalize ${styles}`}
     >
-      {status.replaceAll("_", " ")}
+      {(status || "Unknown").replaceAll("_", " ")}
     </span>
+  );
+}
+
+function SectionHeading({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div>
+      <h2 className="font-semibold text-white">{title}</h2>
+      {description && (
+        <p className="mt-1 text-xs leading-5 text-slate-500">
+          {description}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function EmptyState({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="rounded-xl border border-dashed border-[#2a3b54] p-7 text-center">
+      <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#2a3b54] bg-[#172337] text-lg text-slate-400">
+        —
+      </div>
+      <p className="text-sm font-medium text-slate-300">{title}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-500">
+        {description}
+      </p>
+    </div>
   );
 }
 
@@ -217,6 +275,7 @@ export default function CustomerProfilePage() {
 
     if (authError || !user) {
       setError("Your session could not be verified. Please sign in again.");
+      setCustomer(null);
       setLoading(false);
       return;
     }
@@ -370,12 +429,14 @@ export default function CustomerProfilePage() {
       });
 
     if (!insertError) {
-      loadActivities();
+      await loadActivities();
+    } else {
+      console.error("Unable to log customer activity:", insertError.message);
     }
   };
 
   const saveCustomer = async () => {
-    if (!customer) return;
+    if (!customer || customerSaving) return;
 
     if (!editName.trim()) {
       setCustomerSavingError("Customer name is required.");
@@ -404,14 +465,18 @@ export default function CustomerProfilePage() {
     } else if (data) {
       setCustomer(data as Customer);
       setEditingCustomer(false);
-      await logActivity("customer_updated", "Customer information was updated.");
+
+      await logActivity(
+        "customer_updated",
+        "Customer information was updated."
+      );
     }
 
     setCustomerSaving(false);
   };
 
   const deleteCustomer = async () => {
-    if (!customer) return;
+    if (!customer || deletingCustomer) return;
 
     const confirmed = window.confirm(
       `Delete ${customer.name}? This action cannot be undone.`
@@ -438,6 +503,8 @@ export default function CustomerProfilePage() {
   };
 
   const saveNote = async () => {
+    if (noteSaving) return;
+
     if (!noteContent.trim()) {
       setNoteError("Write something before saving.");
       return;
@@ -499,9 +566,11 @@ export default function CustomerProfilePage() {
   };
 
   const deleteNote = async (noteId: string) => {
+    if (deletingNoteId) return;
     if (!window.confirm("Delete this note?")) return;
 
     setDeletingNoteId(noteId);
+    setNoteError("");
 
     const { error: deleteError } = await supabase
       .from("customer_notes")
@@ -541,6 +610,8 @@ export default function CustomerProfilePage() {
   };
 
   const saveFollowup = async () => {
+    if (followupSaving) return;
+
     if (!followupTitle.trim()) {
       setFollowupError("Follow-up title is required.");
       return;
@@ -551,13 +622,20 @@ export default function CustomerProfilePage() {
       return;
     }
 
+    const dueDate = new Date(followupDueDate);
+
+    if (Number.isNaN(dueDate.getTime())) {
+      setFollowupError("Please select a valid due date.");
+      return;
+    }
+
     setFollowupSaving(true);
     setFollowupError("");
 
     const payload = {
       title: followupTitle.trim(),
       description: followupDescription.trim(),
-      due_date: new Date(followupDueDate).toISOString(),
+      due_date: dueDate.toISOString(),
       priority: followupPriority,
       updated_at: new Date().toISOString(),
     };
@@ -575,7 +653,10 @@ export default function CustomerProfilePage() {
       } else {
         resetFollowupForm();
         await loadFollowups();
-        await logActivity("followup_updated", "A customer follow-up was updated.");
+        await logActivity(
+          "followup_updated",
+          "A customer follow-up was updated."
+        );
       }
     } else {
       const { error: insertError } = await supabase
@@ -592,7 +673,10 @@ export default function CustomerProfilePage() {
       } else {
         resetFollowupForm();
         await loadFollowups();
-        await logActivity("followup_created", "A new customer follow-up was created.");
+        await logActivity(
+          "followup_created",
+          "A new customer follow-up was created."
+        );
       }
     }
 
@@ -619,6 +703,7 @@ export default function CustomerProfilePage() {
     }
 
     await loadFollowups();
+
     await logActivity(
       "followup_status_changed",
       `Follow-up "${followup.title}" was marked ${nextStatus}.`
@@ -626,9 +711,11 @@ export default function CustomerProfilePage() {
   };
 
   const deleteFollowup = async (followupId: string) => {
+    if (deletingFollowupId) return;
     if (!window.confirm("Delete this follow-up?")) return;
 
     setDeletingFollowupId(followupId);
+    setFollowupError("");
 
     const { error: deleteError } = await supabase
       .from("customer_followups")
@@ -641,7 +728,10 @@ export default function CustomerProfilePage() {
       setFollowupError(deleteError.message);
     } else {
       await loadFollowups();
-      await logActivity("followup_deleted", "A customer follow-up was deleted.");
+      await logActivity(
+        "followup_deleted",
+        "A customer follow-up was deleted."
+      );
     }
 
     setDeletingFollowupId(null);
@@ -650,7 +740,9 @@ export default function CustomerProfilePage() {
   const orderTotal = (order: CustomerOrder) =>
     (order.order_items || []).reduce(
       (sum, item) =>
-        sum + Number(item.quantity || 0) * Number(item.unit_price || 0),
+        sum +
+        (Number(item.quantity) || 0) *
+          (Number(item.unit_price) || 0),
       0
     );
 
@@ -674,7 +766,7 @@ export default function CustomerProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center">
+      <div className="mx-auto flex min-h-[60vh] w-full max-w-[1500px] items-center justify-center px-4 sm:px-6 lg:px-8">
         <div className="flex items-center gap-3 text-sm text-slate-400">
           <div className="h-5 w-5 animate-spin rounded-full border-2 border-blue-500 border-t-transparent" />
           Loading customer profile...
@@ -685,17 +777,20 @@ export default function CustomerProfilePage() {
 
   if (!customer) {
     return (
-      <div className="mx-auto max-w-3xl py-20 text-center">
+      <div className="mx-auto w-full max-w-[1500px] px-4 py-20 text-center sm:px-6 lg:px-8">
         <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 text-2xl text-red-400">
           !
         </div>
+
         <h2 className="text-xl font-semibold text-white">
           Unable to load customer
         </h2>
+
         <p className="mt-2 text-sm text-slate-400">
           {error || "This customer could not be found."}
         </p>
-        <Link href="/customers" className={`${buttonSecondary} mt-6 inline-flex`}>
+
+        <Link href="/customers" className={`${buttonSecondary} mt-6`}>
           Back to customers
         </Link>
       </div>
@@ -703,11 +798,11 @@ export default function CustomerProfilePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-7 pb-12">
+    <main className="mx-auto w-full min-w-0 max-w-[1500px] space-y-7 px-4 pb-12 pt-2 sm:space-y-9 sm:px-6 lg:px-8 xl:px-10 2xl:px-12">
       {/* Header */}
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-        <div>
-          <div className="mb-3 flex items-center gap-2 text-sm text-slate-500">
+      <header className="flex min-w-0 flex-col justify-between gap-5 lg:flex-row lg:items-center">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-slate-500">
             <Link
               href="/customers"
               className="transition hover:text-blue-400"
@@ -721,15 +816,17 @@ export default function CustomerProfilePage() {
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             Customer Profile
           </h1>
-          <p className="mt-1 text-sm text-slate-400">
-            View customer information, purchases, notes and follow-ups.
+
+          <p className="mt-2 text-sm leading-6 text-slate-400">
+            Manage customer information, purchases, notes and follow-ups.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:shrink-0">
           <Link href="/customers" className={buttonSecondary}>
             ← Back
           </Link>
+
           <button
             onClick={() => {
               setEditingCustomer(!editingCustomer);
@@ -739,36 +836,49 @@ export default function CustomerProfilePage() {
           >
             {editingCustomer ? "Cancel editing" : "Edit customer"}
           </button>
+
           <button
             onClick={deleteCustomer}
             disabled={deletingCustomer}
-            className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
+            className="inline-flex items-center justify-center rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/20 disabled:opacity-50"
           >
             {deletingCustomer ? "Deleting..." : "Delete"}
           </button>
         </div>
-      </div>
+      </header>
 
       {/* Customer identity */}
-      <section className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5 sm:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+      <section className={`${cardClass} p-5 sm:p-7`}>
+        <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center">
           <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-600/30 to-indigo-600/20 text-2xl font-bold text-blue-300">
             {getInitials(customer.name)}
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-2xl font-bold text-white">
+            <h2 className="break-words text-2xl font-bold text-white">
               {customer.name}
             </h2>
+
             <p className="mt-1 break-all text-sm text-slate-400">
               {customer.email || "No email address"}
             </p>
+
             <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
               <span className="rounded-lg border border-[#2a3b54] bg-[#172337] px-2.5 py-1.5">
                 {customer.country || "Country not specified"}
               </span>
+
               <span>Customer since {formatDate(customer.created_at)}</span>
             </div>
+          </div>
+
+          <div className="hidden h-16 w-px bg-[#26364d] sm:block" />
+
+          <div className="shrink-0">
+            <p className="text-xs text-slate-500">Customer ID</p>
+            <p className="mt-1 max-w-[180px] break-all font-mono text-xs text-slate-400">
+              {customer.id}
+            </p>
           </div>
         </div>
 
@@ -778,8 +888,8 @@ export default function CustomerProfilePage() {
               Edit customer information
             </h3>
 
-            <div className="grid gap-4 md:grid-cols-3">
-              <div>
+            <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="min-w-0">
                 <label className="mb-2 block text-xs font-medium text-slate-400">
                   Full name
                 </label>
@@ -791,7 +901,7 @@ export default function CustomerProfilePage() {
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="mb-2 block text-xs font-medium text-slate-400">
                   Email address
                 </label>
@@ -804,7 +914,7 @@ export default function CustomerProfilePage() {
                 />
               </div>
 
-              <div>
+              <div className="min-w-0 md:col-span-2 xl:col-span-1">
                 <label className="mb-2 block text-xs font-medium text-slate-400">
                   Country
                 </label>
@@ -823,7 +933,7 @@ export default function CustomerProfilePage() {
               </p>
             )}
 
-            <div className="mt-5 flex gap-2">
+            <div className="mt-5 flex flex-wrap gap-2">
               <button
                 onClick={saveCustomer}
                 disabled={customerSaving}
@@ -831,6 +941,7 @@ export default function CustomerProfilePage() {
               >
                 {customerSaving ? "Saving..." : "Save changes"}
               </button>
+
               <button
                 onClick={() => {
                   setEditingCustomer(false);
@@ -849,21 +960,17 @@ export default function CustomerProfilePage() {
       </section>
 
       {/* Analytics */}
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-semibold text-white">
-              Customer overview
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Purchase and follow-up performance
-            </p>
-          </div>
+      <section className="min-w-0">
+        <div className="mb-5">
+          <SectionHeading
+            title="Customer overview"
+            description="Purchase and follow-up performance"
+          />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5">
-            <div className="flex items-center justify-between">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 2xl:grid-cols-4">
+          <div className={`${cardClass} p-5`}>
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-400">Total orders</span>
               <span className="rounded-lg bg-blue-500/10 px-2.5 py-2 text-blue-400">
                 ↗
@@ -877,31 +984,34 @@ export default function CustomerProfilePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5">
-            <div className="flex items-center justify-between">
+          <div className={`${cardClass} p-5`}>
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-400">Total spent</span>
               <span className="rounded-lg bg-emerald-500/10 px-2.5 py-2 text-emerald-400">
                 ₹
               </span>
             </div>
-            <p className="mt-4 text-2xl font-bold text-white">
+            <p className="mt-4 break-words text-2xl font-bold text-white">
               {ordersLoading
                 ? "—"
-                : formatCurrency(totalSpent, customerOrders[0]?.currency_code || "INR")}
+                : formatCurrency(
+                    totalSpent,
+                    customerOrders[0]?.currency_code || "INR"
+                  )}
             </p>
             <p className="mt-1 text-xs text-slate-500">
               Calculated from order items
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5">
-            <div className="flex items-center justify-between">
+          <div className={`${cardClass} p-5`}>
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-400">Average order</span>
               <span className="rounded-lg bg-purple-500/10 px-2.5 py-2 text-purple-400">
                 ◈
               </span>
             </div>
-            <p className="mt-4 text-2xl font-bold text-white">
+            <p className="mt-4 break-words text-2xl font-bold text-white">
               {ordersLoading
                 ? "—"
                 : formatCurrency(
@@ -914,8 +1024,8 @@ export default function CustomerProfilePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5">
-            <div className="flex items-center justify-between">
+          <div className={`${cardClass} p-5`}>
+            <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-slate-400">Pending follow-ups</span>
               <span className="rounded-lg bg-amber-500/10 px-2.5 py-2 text-amber-400">
                 ◷
@@ -932,17 +1042,16 @@ export default function CustomerProfilePage() {
       </section>
 
       {/* Main content */}
-      <div className="grid items-start gap-6 xl:grid-cols-[1.35fr_0.85fr]">
-        <div className="space-y-6">
+      <div className="grid min-w-0 items-start gap-6 2xl:grid-cols-[minmax(0,1.4fr)_minmax(340px,0.85fr)]">
+        <div className="min-w-0 space-y-6">
           {/* Orders */}
-          <section className="overflow-hidden rounded-2xl border border-[#26364d] bg-[#111c2e]">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#26364d] p-5">
-              <div>
-                <h2 className="font-semibold text-white">Purchase history</h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Recent orders from this customer
-                </p>
-              </div>
+          <section className={`${cardClass} overflow-hidden`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#26364d] p-5 sm:p-6">
+              <SectionHeading
+                title="Purchase history"
+                description="Recent orders from this customer"
+              />
+
               <Link
                 href="/orders"
                 className="text-xs font-semibold text-blue-400 transition hover:text-blue-300"
@@ -960,16 +1069,11 @@ export default function CustomerProfilePage() {
                 Unable to load orders: {ordersError}
               </div>
             ) : customerOrders.length === 0 ? (
-              <div className="p-9 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#172337] text-xl text-slate-400">
-                  ▤
-                </div>
-                <p className="text-sm font-medium text-slate-300">
-                  No orders yet
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Orders associated with this customer will appear here.
-                </p>
+              <div className="p-7">
+                <EmptyState
+                  title="No orders yet"
+                  description="Orders associated with this customer will appear here."
+                />
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -984,6 +1088,7 @@ export default function CustomerProfilePage() {
                       </th>
                     </tr>
                   </thead>
+
                   <tbody className="divide-y divide-[#26364d]">
                     {customerOrders.map((order) => (
                       <tr
@@ -998,12 +1103,15 @@ export default function CustomerProfilePage() {
                             #{order.order_number ?? order.id.slice(0, 8)}
                           </Link>
                         </td>
+
                         <td className="px-5 py-4 text-slate-400">
                           {formatDate(order.order_date)}
                         </td>
+
                         <td className="px-5 py-4">
                           <StatusBadge status={order.status} />
                         </td>
+
                         <td className="px-5 py-4 text-right font-medium text-white">
                           {formatCurrency(
                             orderTotal(order),
@@ -1019,14 +1127,13 @@ export default function CustomerProfilePage() {
           </section>
 
           {/* Notes */}
-          <section className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5 sm:p-6">
-            <div className="mb-5 flex items-center justify-between">
-              <div>
-                <h2 className="font-semibold text-white">Customer notes</h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  Keep track of important customer information
-                </p>
-              </div>
+          <section className={`${cardClass} p-5 sm:p-6`}>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <SectionHeading
+                title="Customer notes"
+                description="Keep track of important customer information"
+              />
+
               <span className="rounded-lg bg-blue-500/10 px-3 py-1.5 text-xs font-semibold text-blue-400">
                 {notes.length} notes
               </span>
@@ -1057,6 +1164,7 @@ export default function CustomerProfilePage() {
                       ? "Update note"
                       : "Add note"}
                 </button>
+
                 {editingNoteId && (
                   <button onClick={cancelNoteEdit} className={buttonSecondary}>
                     Cancel
@@ -1071,12 +1179,10 @@ export default function CustomerProfilePage() {
                   Loading notes...
                 </p>
               ) : notes.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#2a3b54] p-6 text-center">
-                  <p className="text-sm text-slate-400">No notes added yet</p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Your notes will be saved to this customer's profile.
-                  </p>
-                </div>
+                <EmptyState
+                  title="No notes added yet"
+                  description="Your notes will be saved to this customer's profile."
+                />
               ) : (
                 notes.map((note) => (
                   <div
@@ -1086,10 +1192,12 @@ export default function CustomerProfilePage() {
                     <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-300">
                       {note.content}
                     </p>
+
                     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#26364d] pt-3">
                       <span className="text-xs text-slate-500">
                         Updated {formatDateTime(note.updated_at)}
                       </span>
+
                       <div className="flex gap-3">
                         <button
                           onClick={() => editNote(note)}
@@ -1097,6 +1205,7 @@ export default function CustomerProfilePage() {
                         >
                           Edit
                         </button>
+
                         <button
                           onClick={() => deleteNote(note.id)}
                           disabled={deletingNoteId === note.id}
@@ -1113,32 +1222,34 @@ export default function CustomerProfilePage() {
           </section>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {/* Follow-ups */}
-          <section className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5 sm:p-6">
+          <section className={`${cardClass} p-5 sm:p-6`}>
             <div className="mb-5">
-              <h2 className="font-semibold text-white">Follow-ups</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Schedule and manage customer follow-ups
-              </p>
+              <SectionHeading
+                title="Follow-ups"
+                description="Schedule and manage customer follow-ups"
+              />
             </div>
 
             <div className="mb-5 grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-amber-500/15 bg-amber-500/5 p-3">
                 <p className="text-xl font-bold text-amber-400">
-                  {pendingFollowups}
+                  {followupsLoading ? "—" : pendingFollowups}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">Pending</p>
               </div>
+
               <div className="rounded-xl border border-red-500/15 bg-red-500/5 p-3">
                 <p className="text-xl font-bold text-red-400">
-                  {overdueFollowups}
+                  {followupsLoading ? "—" : overdueFollowups}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">Overdue</p>
               </div>
+
               <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-3">
                 <p className="text-xl font-bold text-emerald-400">
-                  {completedFollowups}
+                  {followupsLoading ? "—" : completedFollowups}
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">Completed</p>
               </div>
@@ -1168,6 +1279,7 @@ export default function CustomerProfilePage() {
                 <label className="mb-2 block text-xs text-slate-400">
                   Due date and time
                 </label>
+
                 <input
                   type="datetime-local"
                   value={followupDueDate}
@@ -1180,6 +1292,7 @@ export default function CustomerProfilePage() {
                 <label className="mb-2 block text-xs text-slate-400">
                   Priority
                 </label>
+
                 <select
                   value={followupPriority}
                   onChange={(e) =>
@@ -1229,14 +1342,10 @@ export default function CustomerProfilePage() {
                   Loading follow-ups...
                 </p>
               ) : followups.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-[#2a3b54] p-6 text-center">
-                  <p className="text-sm text-slate-400">
-                    No follow-ups scheduled
-                  </p>
-                  <p className="mt-1 text-xs text-slate-500">
-                    Create one above to stay on top of customer communication.
-                  </p>
-                </div>
+                <EmptyState
+                  title="No follow-ups scheduled"
+                  description="Create one above to stay on top of customer communication."
+                />
               ) : (
                 followups.map((followup) => (
                   <div
@@ -1315,13 +1424,14 @@ export default function CustomerProfilePage() {
                           )}
                         </div>
 
-                        <div className="mt-3 flex gap-3 border-t border-[#26364d] pt-3">
+                        <div className="mt-3 flex flex-wrap gap-3 border-t border-[#26364d] pt-3">
                           <button
                             onClick={() => editFollowup(followup)}
                             className="text-xs font-medium text-blue-400 hover:text-blue-300"
                           >
                             Edit
                           </button>
+
                           <button
                             onClick={() => deleteFollowup(followup.id)}
                             disabled={deletingFollowupId === followup.id}
@@ -1341,12 +1451,12 @@ export default function CustomerProfilePage() {
           </section>
 
           {/* Activity timeline */}
-          <section className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5 sm:p-6">
+          <section className={`${cardClass} p-5 sm:p-6`}>
             <div className="mb-5">
-              <h2 className="font-semibold text-white">Activity timeline</h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Recent changes and interactions
-              </p>
+              <SectionHeading
+                title="Activity timeline"
+                description="Recent changes and interactions"
+              />
             </div>
 
             {activityLoading ? (
@@ -1358,12 +1468,10 @@ export default function CustomerProfilePage() {
                 Unable to load activity: {activityError}
               </p>
             ) : activities.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[#2a3b54] p-6 text-center">
-                <p className="text-sm text-slate-400">No activity recorded</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Customer activity will appear here.
-                </p>
-              </div>
+              <EmptyState
+                title="No activity recorded"
+                description="Customer activity will appear here."
+              />
             ) : (
               <div className="relative space-y-5 before:absolute before:bottom-2 before:left-[9px] before:top-2 before:w-px before:bg-[#2a3b54]">
                 {activities.map((activity) => (
@@ -1371,12 +1479,17 @@ export default function CustomerProfilePage() {
                     <div className="z-10 mt-1 h-[19px] w-[19px] shrink-0 rounded-full border-4 border-[#111c2e] bg-blue-500 shadow-[0_0_0_1px_#3b82f6]" />
 
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-slate-200">
+                      <p className="break-words text-sm font-medium text-slate-200">
                         {activity.description}
                       </p>
+
                       <p className="mt-1 text-xs capitalize text-slate-500">
-                        {activity.activity_type.replaceAll("_", " ")}
+                        {(activity.activity_type || "activity").replaceAll(
+                          "_",
+                          " "
+                        )}
                       </p>
+
                       <p className="mt-1 text-[11px] text-slate-600">
                         {formatDateTime(activity.created_at)}
                       </p>
@@ -1390,32 +1503,32 @@ export default function CustomerProfilePage() {
       </div>
 
       {/* Customer metadata */}
-      <section className="rounded-2xl border border-[#26364d] bg-[#111c2e] p-5 sm:p-6">
-        <h2 className="mb-4 font-semibold text-white">Customer information</h2>
+      <section className={`${cardClass} p-5 sm:p-6`}>
+        <SectionHeading title="Customer information" />
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
+        <div className="mt-5 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Customer name</p>
             <p className="mt-1 break-words text-sm font-medium text-slate-200">
               {customer.name}
             </p>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Email address</p>
             <p className="mt-1 break-all text-sm font-medium text-slate-200">
               {customer.email || "Not provided"}
             </p>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Country</p>
-            <p className="mt-1 text-sm font-medium text-slate-200">
+            <p className="mt-1 break-words text-sm font-medium text-slate-200">
               {customer.country || "Not provided"}
             </p>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <p className="text-xs text-slate-500">Created on</p>
             <p className="mt-1 text-sm font-medium text-slate-200">
               {formatDate(customer.created_at)}
@@ -1423,6 +1536,6 @@ export default function CustomerProfilePage() {
           </div>
         </div>
       </section>
-    </div>
+    </main>
   );
 }

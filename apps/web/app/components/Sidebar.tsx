@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "../../lib/supabase";
+import GlobalSearch from "./GlobalSearch";
 
 const supabase = createClient();
 
@@ -55,6 +56,12 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    title: "ACTIVITY",
+    items: [
+      { label: "Audit Trail", href: "/audit-logs", icon: "◷" },
+    ],
+  },
+  {
     title: "PREFERENCES",
     items: [
       { label: "Notifications", href: "/notifications", icon: "♧" },
@@ -71,29 +78,22 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // Close drawer after navigation.
   useEffect(() => {
     onClose();
   }, [pathname, onClose]);
 
-  // Close drawer with Escape.
   useEffect(() => {
     if (!isOpen) return;
 
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
+      if (event.key === "Escape") onClose();
     };
 
     window.addEventListener("keydown", handleEscape);
 
-    return () => {
-      window.removeEventListener("keydown", handleEscape);
-    };
+    return () => window.removeEventListener("keydown", handleEscape);
   }, [isOpen, onClose]);
 
-  // Load authenticated user and listen for authentication changes.
   useEffect(() => {
     let mounted = true;
 
@@ -102,9 +102,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         data: { user },
       } = await supabase.auth.getUser();
 
-      if (mounted) {
-        setUser(user);
-      }
+      if (mounted) setUser(user);
     };
 
     loadUser();
@@ -112,9 +110,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (mounted) {
-        setUser(session?.user ?? null);
-      }
+      if (mounted) setUser(session?.user ?? null);
     });
 
     return () => {
@@ -123,7 +119,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     };
   }, []);
 
-  // Load unread notifications and subscribe to realtime updates.
   useEffect(() => {
     if (!user?.id) {
       setUnreadCount(0);
@@ -139,9 +134,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         .eq("user_id", user.id)
         .eq("is_read", false);
 
-      if (!error && mounted) {
-        setUnreadCount(count ?? 0);
-      }
+      if (!error && mounted) setUnreadCount(count ?? 0);
     };
 
     fetchUnreadCount();
@@ -156,9 +149,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           table: "notifications",
           filter: `user_id=eq.${user.id}`,
         },
-        () => {
-          fetchUnreadCount();
-        }
+        () => fetchUnreadCount()
       )
       .subscribe();
 
@@ -168,7 +159,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     };
   }, [user?.id]);
 
-  // Logout.
   const handleLogout = async () => {
     if (loggingOut) return;
 
@@ -201,24 +191,17 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     .map((part: string) => part[0]?.toUpperCase())
     .join("");
 
-  // Active route logic.
   const isActive = (href: string) => {
     if (!pathname) return false;
 
-    if (href === "/customers") {
-      return pathname === "/customers";
-    }
-
-    if (href === "/dashboard") {
-      return pathname === "/dashboard";
-    }
+    if (href === "/customers") return pathname === "/customers";
+    if (href === "/dashboard") return pathname === "/dashboard";
 
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
     <>
-      {/* Mobile backdrop */}
       {isOpen && (
         <button
           type="button"
@@ -236,39 +219,49 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           isOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        {/* Brand */}
-        <div className="flex items-center justify-between border-b border-[#1C293C] px-5 py-6">
-          <Link
-            href="/dashboard"
-            onClick={onClose}
-            className="group flex min-w-0 items-center gap-3"
-          >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0860DB] shadow-sm transition-colors duration-200 group-hover:bg-[#1472ED]">
-              <span className="text-[26px] font-extrabold tracking-tight text-white">
-                F.
-              </span>
-            </div>
+        {/* Brand and Search */}
+        <div className="border-b border-[#1C293C] px-5 pb-4 pt-5">
+          {/* Clickable Flow logo - navigates to Dashboard */}
+          <div className="flex items-center justify-between">
+            <Link
+              href="/dashboard"
+              onClick={onClose}
+              aria-label="Flow home - Dashboard"
+              title="Go to Dashboard"
+              className="group flex min-w-0 items-center gap-3 rounded-lg outline-none transition-opacity duration-200 hover:opacity-90 focus-visible:ring-2 focus-visible:ring-[#D4AF37] focus-visible:ring-offset-4 focus-visible:ring-offset-[#0B1424]"
+            >
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0860DB] shadow-sm transition-all duration-200 group-hover:scale-[1.04] group-hover:bg-[#1472ED] group-hover:shadow-[0_0_18px_rgba(8,96,219,0.3)]">
+                <span className="text-[26px] font-extrabold tracking-tight text-white">
+                  F.
+                </span>
+              </div>
 
-            <div className="min-w-0">
-              <h1 className="text-[22px] font-bold tracking-tight text-[#F1F5FA]">
-                Flow.
-              </h1>
+              <div className="min-w-0">
+                <h1 className="text-[22px] font-bold tracking-tight text-[#F1F5FA] transition-colors duration-200 group-hover:text-white">
+                  Flow.
+                </h1>
 
-              <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-[1.5px] text-[#8190A7]">
-                Business Management
-              </p>
-            </div>
-          </Link>
+                <p className="mt-0.5 whitespace-nowrap text-[9px] font-medium uppercase tracking-[1.5px] text-[#8190A7]">
+                  Business Management
+                </p>
+              </div>
+            </Link>
 
-          {/* Mobile close button */}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close navigation"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xl text-[#A8B4C7] transition-colors hover:bg-[#1C293C] hover:text-white lg:hidden"
-          >
-            ×
-          </button>
+            {/* Mobile close button */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close navigation"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xl text-[#A8B4C7] transition-colors hover:bg-[#1C293C] hover:text-white lg:hidden"
+            >
+              ×
+            </button>
+          </div>
+
+          {/* Search row */}
+          <div className="mt-5 w-full">
+            <GlobalSearch />
+          </div>
         </div>
 
         {/* Navigation */}
@@ -354,6 +347,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           )}
 
           <button
+            type="button"
             onClick={handleLogout}
             disabled={loggingOut}
             className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[12px] font-medium text-[#A8B4C7] transition-colors hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"

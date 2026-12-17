@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../../lib/supabase";
 
@@ -16,12 +16,67 @@ type Notification = {
 };
 
 type Filter = "all" | "unread" | "read";
+type NotificationType = Notification["type"];
+type BulkAction = "mark" | "clear" | null;
 
 const panelClass =
   "rounded-2xl border border-[#26364D] bg-[#111C2E]";
 
+const typeLabels: Record<NotificationType, string> = {
+  low_stock: "Inventory",
+  follow_up: "Follow-up",
+  order: "Order",
+  system: "System",
+};
+
+const destinations: Record<NotificationType, string> = {
+  low_stock: "/inventory",
+  follow_up: "/follow-ups",
+  order: "/orders",
+  system: "/notifications",
+};
+
+const typeStyles: Record<
+  NotificationType,
+  {
+    icon: string;
+    color: string;
+    background: string;
+    border: string;
+  }
+> = {
+  low_stock: {
+    icon: "▦",
+    color: "text-amber-400",
+    background: "bg-amber-500/10",
+    border: "border-amber-500/20",
+  },
+  follow_up: {
+    icon: "↗",
+    color: "text-violet-400",
+    background: "bg-violet-500/10",
+    border: "border-violet-500/20",
+  },
+  order: {
+    icon: "▤",
+    color: "text-blue-400",
+    background: "bg-blue-500/10",
+    border: "border-blue-500/20",
+  },
+  system: {
+    icon: "⚙",
+    color: "text-slate-400",
+    background: "bg-slate-500/10",
+    border: "border-slate-500/20",
+  },
+};
+
 export default function NotificationsPage() {
   const supabase = useMemo(() => createClient(), []);
+
+  const mountedRef = useRef(false);
+  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const busyIdsRef = useRef<Set<string>>(new Set());
 
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -29,52 +84,84 @@ export default function NotificationsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<BulkAction>(null);
 
   const loadNotifications = useCallback(
-    async (id: string) => {
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", id)
-        .order("created_at", { ascending: false })
-        .limit(200);
+    async (id: string): Promise<boolean> => {
+      try {
+        const { data, error: fetchError } = await supabase
+          .from("notifications")
+          .select("*")
+          .eq("user_id", id)
+          .order("created_at", { ascending: false })
+          .limit(200);
 
-      if (error) {
-        setError(error.message);
-        return;
+        if (fetchError) {
+          if (mountedRef.current) {
+            setError(fetchError.message);
+          }
+          return false;
+        }
+
+        if (mountedRef.current) {
+          setNotifications((data || []) as Notification[]);
+          setError("");
+        }
+
+        return true;
+      } catch (err) {
+        if (mountedRef.current) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load notifications."
+          );
+        }
+
+        return false;
       }
-
-      setNotifications((data || []) as Notification[]);
-      setError("");
     },
     [supabase]
   );
 
+  // Initialize authentication, notifications and Realtime subscription.
   useEffect(() => {
+    let active = true;
     let channel: ReturnType<typeof supabase.channel> | null = null;
-    let mounted = true;
+
+    mountedRef.current = true;
 
     async function initialize() {
-      const { data, error } = await supabase.auth.getUser();
+      try {
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
 
-      if (!mounted) return;
+        if (!active) return;
 
-      if (error || !data.user) {
-        setError("Please sign in to view notifications.");
-        setLoading(false);
-        return;
-      }
+        if (authError || !user) {
+          setError("Please sign in to view notifications.");
+          return;
+        }
 
-      const id = data.user.id;
-      setUserId(id);
+        const id = user.id;
+        setUserId(id);
 
-      await loadNotifications(id);
+        await loadNotifications(id);
 
-      if (!mounted) return;
+        if (!active) return;
 
-      channel = supabase
-        .channel(`notifications-${id}`)
-        .on(
+        // Create a fresh channel for this effect instance.
+        const channelName = `notifications-${id}-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 9)}`;
+
+        channel = supabase.channel(channelName);
+
+        // IMPORTANT: Register all callbacks BEFORE subscribe().
+        channel.on(
           "postgres_changes",
           {
             event: "*",
@@ -83,103 +170,110 @@ export default function NotificationsPage() {
             filter: `user_id=eq.${id}`,
           },
           () => {
-            loadNotifications(id);
+            if (active) {
+              void loadNotifications(id);
+            }
           }
-        )
-        .subscribe();
+        );
 
-      setLoading(false);
+        // Subscribe only after all handlers are registered.
+        channelRef.current = channel;
+
+        channel.subscribe((status, subscriptionError) => {
+          if (!active) return;
+
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error(
+              "Notifications Realtime subscription error:",
+              subscriptionError || status
+            );
+          }
+        });
+      } catch (err) {
+        if (active) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to initialize notifications."
+          );
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
     }
 
-    initialize();
+    void initialize();
 
     return () => {
-      mounted = false;
+      active = false;
+      mountedRef.current = false;
 
       if (channel) {
-        supabase.removeChannel(channel);
+        if (channelRef.current === channel) {
+          channelRef.current = null;
+        }
+
+        void supabase.removeChannel(channel);
       }
     };
   }, [loadNotifications, supabase]);
 
+  const setNotificationBusy = (id: string, busy: boolean) => {
+    const next = new Set(busyIdsRef.current);
+
+    if (busy) {
+      next.add(id);
+    } else {
+      next.delete(id);
+    }
+
+    busyIdsRef.current = next;
+    setBusyIds(next);
+  };
+
   const markAsRead = async (notification: Notification) => {
-    if (notification.is_read || !userId) return;
-
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("id", notification.id)
-      .eq("user_id", userId);
-
-    if (error) {
-      setError(error.message);
+    if (
+      notification.is_read ||
+      !userId ||
+      busyIdsRef.current.has(notification.id)
+    ) {
       return;
     }
 
-    setNotifications((current) =>
-      current.map((item) =>
-        item.id === notification.id
-          ? { ...item, is_read: true }
-          : item
-      )
-    );
-  };
+    setNotificationBusy(notification.id, true);
 
-  const markAllAsRead = async () => {
-    if (!userId || unreadCount === 0) return;
+    try {
+      const { error: updateError } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("id", notification.id)
+        .eq("user_id", userId);
 
-    const { error } = await supabase
-      .from("notifications")
-      .update({ is_read: true })
-      .eq("user_id", userId)
-      .eq("is_read", false);
+      if (updateError) {
+        setError(updateError.message);
+        return;
+      }
 
-    if (error) {
-      setError(error.message);
-      return;
+      setNotifications((current) =>
+        current.map((item) =>
+          item.id === notification.id
+            ? { ...item, is_read: true }
+            : item
+        )
+      );
+
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to mark notification as read."
+      );
+    } finally {
+      setNotificationBusy(notification.id, false);
     }
-
-    setNotifications((current) =>
-      current.map((item) => ({ ...item, is_read: true }))
-    );
-  };
-
-  const deleteNotification = async (id: string) => {
-    if (!userId) return;
-
-    const { error } = await supabase
-      .from("notifications")
-      .delete()
-      .eq("id", id)
-      .eq("user_id", userId);
-
-    if (error) {
-      setError(error.message);
-      return;
-    }
-
-    setNotifications((current) =>
-      current.filter((item) => item.id !== id)
-    );
-  };
-
-  const clearReadNotifications = async () => {
-    if (!userId || readCount === 0) return;
-
-    const { error } = await supabase
-      .from("notifications")
-      .delete()
-      .eq("user_id", userId)
-      .eq("is_read", true);
-
-    if (error) {
-      setError(error.message);
-      return;
-    }
-
-    setNotifications((current) =>
-      current.filter((item) => !item.is_read)
-    );
   };
 
   const unreadCount = notifications.filter(
@@ -188,80 +282,148 @@ export default function NotificationsPage() {
 
   const readCount = notifications.length - unreadCount;
 
+  const markAllAsRead = async () => {
+    if (!userId || unreadCount === 0 || bulkAction) return;
+
+    setBulkAction("mark");
+
+    try {
+      const { error: updateError } = await supabase
+        .from("notifications")
+        .update({ is_read: true })
+        .eq("user_id", userId)
+        .eq("is_read", false);
+
+      if (updateError) {
+        setError(updateError.message);
+        return;
+      }
+
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, is_read: true }))
+      );
+
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to mark all notifications as read."
+      );
+    } finally {
+      setBulkAction(null);
+    }
+  };
+
+  const deleteNotification = async (id: string) => {
+    if (!userId || busyIdsRef.current.has(id)) return;
+
+    setNotificationBusy(id, true);
+
+    try {
+      const { error: deleteError } = await supabase
+        .from("notifications")
+        .delete()
+        .eq("id", id)
+        .eq("user_id", userId);
+
+      if (deleteError) {
+        setError(deleteError.message);
+        return;
+      }
+
+      setNotifications((current) =>
+        current.filter((item) => item.id !== id)
+      );
+
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to delete notification."
+      );
+    } finally {
+      setNotificationBusy(id, false);
+    }
+  };
+
+  const clearReadNotifications = async () => {
+    if (!userId || readCount === 0 || bulkAction) return;
+
+    setBulkAction("clear");
+
+    try {
+      const { error: deleteError } = await supabase
+        .from("notifications")
+        .delete()
+        .eq("user_id", userId)
+        .eq("is_read", true);
+
+      if (deleteError) {
+        setError(deleteError.message);
+        return;
+      }
+
+      setNotifications((current) =>
+        current.filter((item) => !item.is_read)
+      );
+
+      setError("");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to clear read notifications."
+      );
+    } finally {
+      setBulkAction(null);
+    }
+  };
+
   const filteredNotifications = notifications.filter((item) => {
     if (filter === "unread") return !item.is_read;
     if (filter === "read") return item.is_read;
     return true;
   });
 
-  const getTypeLabel = (type: Notification["type"]) => {
-    const labels = {
-      low_stock: "Inventory",
-      follow_up: "Follow-up",
-      order: "Order",
-      system: "System",
-    };
+  const getTypeLabel = (type: NotificationType) =>
+    typeLabels[type] || "Notification";
 
-    return labels[type] || "Notification";
-  };
+  const getDestination = (type: NotificationType) =>
+    destinations[type] || "/notifications";
 
-  const getDestination = (type: Notification["type"]) => {
-    const destinations = {
-      low_stock: "/inventory",
-      follow_up: "/follow-ups",
-      order: "/orders",
-      system: "/notifications",
-    };
+  const getTypeStyle = (type: NotificationType) =>
+    typeStyles[type] || typeStyles.system;
 
-    return destinations[type];
-  };
+  const formatDate = (date: string) => {
+    const parsedDate = new Date(date);
 
-  const getTypeStyle = (type: Notification["type"]) => {
-    const styles = {
-      low_stock: {
-        icon: "▦",
-        color: "text-amber-400",
-        background: "bg-amber-500/10",
-        border: "border-amber-500/20",
-      },
-      follow_up: {
-        icon: "↗",
-        color: "text-violet-400",
-        background: "bg-violet-500/10",
-        border: "border-violet-500/20",
-      },
-      order: {
-        icon: "▤",
-        color: "text-blue-400",
-        background: "bg-blue-500/10",
-        border: "border-blue-500/20",
-      },
-      system: {
-        icon: "⚙",
-        color: "text-slate-400",
-        background: "bg-slate-500/10",
-        border: "border-slate-500/20",
-      },
-    };
+    if (Number.isNaN(parsedDate.getTime())) {
+      return "Date unavailable";
+    }
 
-    return styles[type] || styles.system;
-  };
-
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleString("en-IN", {
+    return parsedDate.toLocaleString("en-IN", {
       day: "numeric",
       month: "short",
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
     });
+  };
 
   const handleRefresh = async () => {
     if (!userId || refreshing) return;
 
     setRefreshing(true);
-    await loadNotifications(userId);
-    setRefreshing(false);
+
+    try {
+      await loadNotifications(userId);
+    } finally {
+      if (mountedRef.current) {
+        setRefreshing(false);
+      }
+    }
   };
 
   const metricCards = [
@@ -321,26 +483,29 @@ export default function NotificationsPage() {
             <button
               type="button"
               onClick={markAllAsRead}
-              disabled={unreadCount === 0}
+              disabled={unreadCount === 0 || bulkAction !== null}
               className="min-h-11 rounded-xl border border-[#344966] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-[#17243A] disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Mark all as read
+              {bulkAction === "mark" ? "Updating..." : "Mark all as read"}
             </button>
 
             <button
               type="button"
               onClick={clearReadNotifications}
-              disabled={readCount === 0}
+              disabled={readCount === 0 || bulkAction !== null}
               className="min-h-11 rounded-xl border border-red-500/20 bg-red-500/[0.05] px-4 py-2.5 text-sm font-medium text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Clear read
+              {bulkAction === "clear" ? "Clearing..." : "Clear read"}
             </button>
           </div>
         </div>
 
         {/* Error */}
         {error && (
-          <div className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-sm text-red-300">
+          <div
+            role="alert"
+            className="flex min-w-0 items-start gap-3 break-words rounded-xl border border-red-500/20 bg-red-500/[0.07] p-4 text-sm text-red-300"
+          >
             <span className="shrink-0 font-semibold">!</span>
             <p className="min-w-0 break-words">{error}</p>
           </div>
@@ -393,6 +558,7 @@ export default function NotificationsPage() {
                   key={value}
                   type="button"
                   onClick={() => setFilter(value)}
+                  aria-pressed={filter === value}
                   className={`flex min-h-10 shrink-0 items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium capitalize transition sm:px-4 ${
                     filter === value
                       ? "border border-blue-500/30 bg-blue-500/10 text-blue-300"
@@ -418,9 +584,14 @@ export default function NotificationsPage() {
             type="button"
             onClick={handleRefresh}
             disabled={refreshing || !userId}
-            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm text-slate-300 transition hover:border-[#40536D] hover:text-white disabled:opacity-50 sm:w-auto"
+            className="flex min-h-11 w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm text-slate-300 transition hover:border-[#40536D] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            <span className={refreshing ? "animate-spin" : ""}>↻</span>
+            <span
+              aria-hidden="true"
+              className={refreshing ? "animate-spin" : ""}
+            >
+              ↻
+            </span>
             {refreshing ? "Refreshing..." : "Refresh"}
           </button>
         </div>
@@ -471,6 +642,7 @@ export default function NotificationsPage() {
           <div className="min-w-0 space-y-3">
             {filteredNotifications.map((notification) => {
               const style = getTypeStyle(notification.type);
+              const isBusy = busyIds.has(notification.id);
 
               return (
                 <div
@@ -482,7 +654,6 @@ export default function NotificationsPage() {
                   }`}
                 >
                   <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start">
-
                     {/* Category icon */}
                     <div
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-lg sm:h-11 sm:w-11 ${style.background} ${style.border} ${style.color}`}
@@ -530,7 +701,11 @@ export default function NotificationsPage() {
                     <div className="flex w-full shrink-0 flex-wrap items-center gap-2 border-t border-[#26364D]/70 pt-3 sm:w-auto sm:border-0 sm:pt-0">
                       <Link
                         href={getDestination(notification.type)}
-                        onClick={() => markAsRead(notification)}
+                        onClick={() => {
+                          if (!notification.is_read) {
+                            void markAsRead(notification);
+                          }
+                        }}
                         className="inline-flex min-h-10 flex-1 items-center justify-center rounded-lg border border-blue-500/20 bg-blue-500/[0.06] px-4 py-2 text-xs font-medium text-blue-300 transition hover:bg-blue-500/15 sm:flex-none"
                       >
                         View
@@ -539,19 +714,21 @@ export default function NotificationsPage() {
                       {!notification.is_read && (
                         <button
                           type="button"
-                          onClick={() => markAsRead(notification)}
-                          className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white sm:flex-none"
+                          onClick={() => void markAsRead(notification)}
+                          disabled={isBusy}
+                          className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-white/[0.04] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                         >
-                          Mark read
+                          {isBusy ? "Updating..." : "Mark read"}
                         </button>
                       )}
 
                       <button
                         type="button"
-                        onClick={() => deleteNotification(notification.id)}
-                        className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/[0.06] hover:text-red-300 sm:flex-none"
+                        onClick={() => void deleteNotification(notification.id)}
+                        disabled={isBusy}
+                        className="min-h-10 flex-1 rounded-lg px-3 py-2 text-xs font-medium text-red-400 transition hover:bg-red-500/[0.06] hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                       >
-                        Delete
+                        {isBusy ? "Working..." : "Delete"}
                       </button>
                     </div>
                   </div>

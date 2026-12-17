@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { createClient } from "../../../lib/supabase";
 
 type Order = {
@@ -36,9 +37,14 @@ type Product = {
 
 type Range = "7" | "30" | "90" | "all";
 
-const panel =
-  "rounded-2xl border border-[#26364D] bg-[#111C2E]";
+type SalesPoint = {
+  date: string;
+  label: string;
+  revenue: number;
+  orders: number;
+};
 
+const panel = "rounded-2xl border border-[#26364D] bg-[#111C2E]";
 const muted = "text-[#94A3B8]";
 
 const inputStyle =
@@ -47,12 +53,43 @@ const inputStyle =
 const buttonStyle =
   "inline-flex items-center justify-center rounded-xl border border-[#33445E] px-3 py-2.5 text-xs font-medium text-[#CBD5E1] transition hover:border-blue-500/50 hover:bg-blue-500/10 hover:text-blue-300 disabled:cursor-not-allowed disabled:opacity-50";
 
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
 function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(Number.isFinite(amount) ? amount : 0);
+}
+
+function getOrderTimestamp(order: Order) {
+  const timestamp = new Date(order.order_date).getTime();
+  return Number.isFinite(timestamp) ? timestamp : null;
+}
+
+function isCancelled(order: Order) {
+  const status = String(order.status ?? "").trim().toLowerCase();
+  return status === "cancelled" || status === "canceled";
+}
+
+function getDateKey(date: Date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+function getMonthKey(date: Date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatMonthLabel(date: string) {
+  return new Date(`${date}-01T12:00:00`).toLocaleDateString("en-IN", {
+    month: "short",
+    year: "2-digit",
+  });
 }
 
 function MetricCard({
@@ -107,7 +144,7 @@ function SectionHeading({
 }: {
   title: string;
   description: string;
-  action?: React.ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <div className="mb-5 flex min-w-0 flex-col justify-between gap-3 sm:mb-6 sm:flex-row sm:items-center">
@@ -119,11 +156,7 @@ function SectionHeading({
           {description}
         </p>
       </div>
-      {action && (
-        <div className="w-full shrink-0 sm:w-auto">
-          {action}
-        </div>
-      )}
+      {action && <div className="w-full shrink-0 sm:w-auto">{action}</div>}
     </div>
   );
 }
@@ -140,71 +173,91 @@ export default function ReportsPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let isMounted = true;
+
     async function loadReports() {
       setLoading(true);
       setError("");
 
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+      try {
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
 
-      if (authError || !authData.user) {
-        setError("Please sign in to view reports.");
-        setLoading(false);
-        return;
+        if (authError || !authData.user) {
+          if (isMounted) {
+            setError("Please sign in to view reports.");
+            setLoading(false);
+          }
+          return;
+        }
+
+        const userId = authData.user.id;
+
+        const [
+          ordersResult,
+          customersResult,
+          itemsResult,
+          productsResult,
+        ] = await Promise.all([
+          supabase
+            .from("orders")
+            .select("*")
+            .eq("user_id", userId)
+            .order("order_date", { ascending: false }),
+
+          supabase
+            .from("customers")
+            .select("id, name, email")
+            .eq("user_id", userId),
+
+          supabase
+            .from("order_items")
+            .select("*")
+            .eq("user_id", userId),
+
+          supabase
+            .from("products")
+            .select("id, name")
+            .eq("user_id", userId),
+        ]);
+
+        const queryError =
+          ordersResult.error ||
+          customersResult.error ||
+          itemsResult.error ||
+          productsResult.error;
+
+        if (queryError) {
+          throw queryError;
+        }
+
+        if (!isMounted) return;
+
+        setOrders((ordersResult.data || []) as Order[]);
+        setCustomers((customersResult.data || []) as Customer[]);
+        setItems((itemsResult.data || []) as OrderItem[]);
+        setProducts((productsResult.data || []) as Product[]);
+      } catch (err) {
+        if (isMounted) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Unable to load business reports."
+          );
+        }
+      } finally {
+        if (isMounted) setLoading(false);
       }
-
-      const userId = authData.user.id;
-
-      const [
-        ordersResult,
-        customersResult,
-        itemsResult,
-        productsResult,
-      ] = await Promise.all([
-        supabase
-          .from("orders")
-          .select("*")
-          .eq("user_id", userId)
-          .order("order_date", { ascending: false }),
-
-        supabase
-          .from("customers")
-          .select("id, name, email")
-          .eq("user_id", userId),
-
-        supabase
-          .from("order_items")
-          .select("*")
-          .eq("user_id", userId),
-
-        supabase
-          .from("products")
-          .select("id, name")
-          .eq("user_id", userId),
-      ]);
-
-      const queryError =
-        ordersResult.error ||
-        customersResult.error ||
-        itemsResult.error ||
-        productsResult.error;
-
-      if (queryError) {
-        setError(queryError.message);
-        setLoading(false);
-        return;
-      }
-
-      setOrders((ordersResult.data || []) as Order[]);
-      setCustomers((customersResult.data || []) as Customer[]);
-      setItems((itemsResult.data || []) as OrderItem[]);
-      setProducts((productsResult.data || []) as Product[]);
-      setLoading(false);
     }
 
     loadReports();
+
+    return () => {
+      isMounted = false;
+    };
   }, [supabase]);
 
+  // Orders inside the selected reporting period.
   const filteredOrders = useMemo(() => {
     if (range === "all") return orders;
 
@@ -212,21 +265,46 @@ export default function ReportsPage() {
     cutoff.setDate(cutoff.getDate() - Number(range));
     cutoff.setHours(0, 0, 0, 0);
 
-    return orders.filter(
-      (order) => new Date(order.order_date) >= cutoff
-    );
+    return orders.filter((order) => {
+      const timestamp = getOrderTimestamp(order);
+      return timestamp !== null && timestamp >= cutoff.getTime();
+    });
   }, [orders, range]);
 
+  // Cancelled orders are excluded from performance calculations.
   const activeOrders = useMemo(
-    () => filteredOrders.filter((order) => order.status !== "Cancelled"),
+    () => filteredOrders.filter((order) => !isCancelled(order)),
     [filteredOrders]
   );
 
   const allActiveOrders = useMemo(
-    () => orders.filter((order) => order.status !== "Cancelled"),
+    () => orders.filter((order) => !isCancelled(order)),
     [orders]
   );
 
+  const revenue = useMemo(
+    () =>
+      activeOrders.reduce(
+        (sum, order) => sum + Number(order.total_amount || 0),
+        0
+      ),
+    [activeOrders]
+  );
+
+  const averageOrderValue =
+    activeOrders.length > 0 ? revenue / activeOrders.length : 0;
+
+  const uniquePeriodCustomers = useMemo(
+    () =>
+      new Set(
+        activeOrders
+          .map((order) => order.customer_id)
+          .filter((id): id is string => Boolean(id))
+      ).size,
+    [activeOrders]
+  );
+
+  // Customer retention metrics.
   const retentionMetrics = useMemo(() => {
     const cutoff = new Date();
 
@@ -247,12 +325,14 @@ export default function ReportsPage() {
     allActiveOrders.forEach((order) => {
       if (!order.customer_id) return;
 
+      const timestamp = getOrderTimestamp(order);
+      if (timestamp === null) return;
+
       purchaseCounts.set(
         order.customer_id,
         (purchaseCounts.get(order.customer_id) || 0) + 1
       );
 
-      const timestamp = new Date(order.order_date).getTime();
       const previous = firstPurchaseDates.get(order.customer_id);
 
       if (previous === undefined || timestamp < previous) {
@@ -269,13 +349,15 @@ export default function ReportsPage() {
       const count = purchaseCounts.get(customerId) || 0;
       const firstPurchase = firstPurchaseDates.get(customerId);
 
-      if (count >= 2) repeat++;
-      else oneTime++;
+      if (count >= 2) {
+        repeat++;
+      } else {
+        oneTime++;
+      }
 
       if (
-        range === "all" ||
-        (firstPurchase !== undefined &&
-          firstPurchase >= cutoff.getTime())
+        firstPurchase !== undefined &&
+        (range === "all" || firstPurchase >= cutoff.getTime())
       ) {
         newCustomers++;
       } else {
@@ -296,14 +378,6 @@ export default function ReportsPage() {
     };
   }, [allActiveOrders, activeOrders, range]);
 
-  const revenue = activeOrders.reduce(
-    (sum, order) => sum + Number(order.total_amount || 0),
-    0
-  );
-
-  const averageOrderValue =
-    activeOrders.length > 0 ? revenue / activeOrders.length : 0;
-
   const customerMap = useMemo(
     () => new Map(customers.map((customer) => [customer.id, customer])),
     [customers]
@@ -314,16 +388,8 @@ export default function ReportsPage() {
     [products]
   );
 
-  const salesTrend = useMemo(() => {
-    const days = range === "7" ? 7 : range === "90" ? 90 : 30;
-
-    const result: {
-      date: string;
-      label: string;
-      revenue: number;
-      orders: number;
-    }[] = [];
-
+  // Revenue and order trend.
+  const salesTrend = useMemo<SalesPoint[]>(() => {
     if (range === "all") {
       const grouped = new Map<
         string,
@@ -331,10 +397,10 @@ export default function ReportsPage() {
       >();
 
       activeOrders.forEach((order) => {
-        const date = new Date(order.order_date);
-        const key = `${date.getFullYear()}-${String(
-          date.getMonth() + 1
-        ).padStart(2, "0")}`;
+        const timestamp = getOrderTimestamp(order);
+        if (timestamp === null) return;
+
+        const key = getMonthKey(new Date(timestamp));
 
         const current = grouped.get(key) || {
           revenue: 0,
@@ -351,25 +417,20 @@ export default function ReportsPage() {
         .slice(-12)
         .map(([date, value]) => ({
           date,
-          label: new Date(`${date}-01T12:00:00`).toLocaleDateString(
-            "en-IN",
-            { month: "short", year: "2-digit" }
-          ),
+          label: formatMonthLabel(date),
           ...value,
         }));
     }
 
+    const days = Number(range);
+    const result: SalesPoint[] = [];
     const today = new Date();
 
     for (let i = days - 1; i >= 0; i--) {
       const date = new Date(today);
       date.setDate(today.getDate() - i);
 
-      const key = [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0"),
-      ].join("-");
+      const key = getDateKey(date);
 
       result.push({
         date: key,
@@ -388,13 +449,10 @@ export default function ReportsPage() {
     const lookup = new Map(result.map((entry) => [entry.date, entry]));
 
     activeOrders.forEach((order) => {
-      const date = new Date(order.order_date);
-      const key = [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, "0"),
-        String(date.getDate()).padStart(2, "0"),
-      ].join("-");
+      const timestamp = getOrderTimestamp(order);
+      if (timestamp === null) return;
 
+      const key = getDateKey(new Date(timestamp));
       const entry = lookup.get(key);
 
       if (entry) {
@@ -406,6 +464,7 @@ export default function ReportsPage() {
     return result;
   }, [activeOrders, range]);
 
+  // Monthly breakdown of first-time and returning customers.
   const retentionTrend = useMemo(() => {
     const cutoff = new Date();
 
@@ -418,18 +477,18 @@ export default function ReportsPage() {
 
     const sortedOrders = [...allActiveOrders].sort(
       (a, b) =>
-        new Date(a.order_date).getTime() -
-        new Date(b.order_date).getTime()
+        (getOrderTimestamp(a) ?? Infinity) -
+        (getOrderTimestamp(b) ?? Infinity)
     );
 
     sortedOrders.forEach((order) => {
       if (!order.customer_id) return;
 
+      const timestamp = getOrderTimestamp(order);
+      if (timestamp === null) return;
+
       if (!firstPurchaseDates.has(order.customer_id)) {
-        firstPurchaseDates.set(
-          order.customer_id,
-          new Date(order.order_date).getTime()
-        );
+        firstPurchaseDates.set(order.customer_id, timestamp);
       }
     });
 
@@ -441,12 +500,14 @@ export default function ReportsPage() {
     sortedOrders.forEach((order) => {
       if (!order.customer_id) return;
 
-      const date = new Date(order.order_date);
-      if (range !== "all" && date < cutoff) return;
+      const timestamp = getOrderTimestamp(order);
+      if (timestamp === null) return;
 
-      const key = `${date.getFullYear()}-${String(
-        date.getMonth() + 1
-      ).padStart(2, "0")}`;
+      const date = new Date(timestamp);
+
+      if (range !== "all" && timestamp < cutoff.getTime()) return;
+
+      const key = getMonthKey(date);
 
       if (!grouped.has(key)) {
         grouped.set(key, {
@@ -458,7 +519,10 @@ export default function ReportsPage() {
       const bucket = grouped.get(key)!;
       const firstPurchase = firstPurchaseDates.get(order.customer_id);
 
-      if (firstPurchase === date.getTime()) {
+      if (
+        firstPurchase !== undefined &&
+        getMonthKey(new Date(firstPurchase)) === key
+      ) {
         bucket.newCustomers.add(order.customer_id);
       } else {
         bucket.returningCustomers.add(order.customer_id);
@@ -470,15 +534,13 @@ export default function ReportsPage() {
       .slice(-12)
       .map(([date, data]) => ({
         date,
-        label: new Date(`${date}-01T12:00:00`).toLocaleDateString(
-          "en-IN",
-          { month: "short", year: "2-digit" }
-        ),
+        label: formatMonthLabel(date),
         newCustomers: data.newCustomers.size,
         returningCustomers: data.returningCustomers.size,
       }));
   }, [allActiveOrders, range]);
 
+  // Best-performing products.
   const topProducts = useMemo(() => {
     const orderIds = new Set(activeOrders.map((order) => order.id));
 
@@ -513,6 +575,7 @@ export default function ReportsPage() {
       .slice(0, 8);
   }, [items, activeOrders, productMap]);
 
+  // Best-performing customers.
   const topCustomers = useMemo(() => {
     const totals = new Map<
       string,
@@ -540,18 +603,26 @@ export default function ReportsPage() {
       .slice(0, 8);
   }, [activeOrders, customerMap]);
 
+  // CSV export with spreadsheet formula-injection protection.
   function downloadCSV(
     filename: string,
     headers: string[],
     rows: (string | number)[][]
   ) {
-    const escapeCSV = (value: string | number) =>
-      `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const escapeCSV = (value: string | number) => {
+      let text = String(value ?? "");
+
+      if (/^[\s]*[=+\-@]/.test(text)) {
+        text = `'${text}`;
+      }
+
+      return `"${text.replace(/"/g, '""')}"`;
+    };
 
     const content = [
       headers.map(escapeCSV).join(","),
       ...rows.map((row) => row.map(escapeCSV).join(",")),
-    ].join("\n");
+    ].join("\r\n");
 
     const blob = new Blob(["\uFEFF" + content], {
       type: "text/csv;charset=utf-8;",
@@ -562,22 +633,30 @@ export default function ReportsPage() {
 
     link.href = url;
     link.download = filename;
+    document.body.appendChild(link);
     link.click();
+    link.remove();
 
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   function exportOrders() {
     downloadCSV(
       "flow-orders.csv",
       ["Order Number", "Date", "Customer", "Status", "Total"],
-      filteredOrders.map((order) => [
-        order.order_number,
-        new Date(order.order_date).toLocaleDateString("en-IN"),
-        customerMap.get(order.customer_id || "")?.name || "Unknown",
-        order.status,
-        order.total_amount,
-      ])
+      filteredOrders.map((order) => {
+        const timestamp = getOrderTimestamp(order);
+
+        return [
+          order.order_number,
+          timestamp
+            ? new Date(timestamp).toLocaleDateString("en-IN")
+            : "",
+          customerMap.get(order.customer_id || "")?.name || "Unknown",
+          order.status,
+          order.total_amount,
+        ];
+      })
     );
   }
 
@@ -629,12 +708,11 @@ export default function ReportsPage() {
   return (
     <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8 lg:py-9">
       <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
-
         {/* Header */}
         <header className="flex min-w-0 flex-col justify-between gap-5 lg:flex-row lg:items-center">
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-blue-400">
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-blue-400" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D4AF37]" />
               Business intelligence
             </div>
 
@@ -649,7 +727,7 @@ export default function ReportsPage() {
 
             <a
               href="/sales-goals"
-              className="mt-4 inline-flex max-w-full items-center justify-center gap-2 rounded-lg border border-blue-500/25 bg-blue-500/10 px-3.5 py-2 text-sm font-medium text-blue-300 transition hover:border-blue-400/50 hover:bg-blue-500/15"
+              className="mt-4 inline-flex max-w-full items-center justify-center gap-2 rounded-lg border border-[#D4AF37]/25 bg-[#D4AF37]/10 px-3.5 py-2 text-sm font-medium text-[#E6C45A] transition hover:border-[#D4AF37]/50 hover:bg-[#D4AF37]/15"
             >
               View Sales Goals
               <span>→</span>
@@ -657,13 +735,17 @@ export default function ReportsPage() {
           </div>
 
           <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
-            <label className="text-xs font-medium text-[#94A3B8]">
+            <label
+              htmlFor="report-range"
+              className="text-xs font-medium text-[#94A3B8]"
+            >
               Reporting period
             </label>
             <select
+              id="report-range"
               value={range}
               onChange={(e) => setRange(e.target.value as Range)}
-              className={`${inputStyle} sm:min-w-[180px] sm:w-auto`}
+              className={`${inputStyle} sm:w-auto sm:min-w-[180px]`}
             >
               <option value="7">Last 7 days</option>
               <option value="30">Last 30 days</option>
@@ -674,7 +756,10 @@ export default function ReportsPage() {
         </header>
 
         {error && (
-          <div className="min-w-0 break-words rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300">
+          <div
+            role="alert"
+            className="min-w-0 break-words rounded-xl border border-red-500/25 bg-red-500/10 p-4 text-sm text-red-300"
+          >
             {error}
           </div>
         )}
@@ -714,11 +799,7 @@ export default function ReportsPage() {
             />
             <MetricCard
               label="Customers"
-              value={new Set(
-                activeOrders
-                  .map((order) => order.customer_id)
-                  .filter(Boolean)
-              ).size.toString()}
+              value={uniquePeriodCustomers.toString()}
               detail="Customers with orders"
               accent="amber"
             />
@@ -753,23 +834,17 @@ export default function ReportsPage() {
               accent="amber"
             />
             <MetricCard
-              label={
-                range === "all"
-                  ? "Single-Purchase Customers"
-                  : "New Customers"
-              }
+              label={range === "all" ? "Customers in History" : "New Customers"}
               value={retentionMetrics.newCustomers.toString()}
               detail={
                 range === "all"
-                  ? "First purchase in available history"
+                  ? "Customers with available purchase history"
                   : "First purchase in selected period"
               }
               accent="green"
             />
             <MetricCard
-              label={
-                range === "all" ? "Repeat Customers" : "Returning Customers"
-              }
+              label={range === "all" ? "Repeat Customers" : "Returning Customers"}
               value={(
                 range === "all"
                   ? retentionMetrics.repeat
@@ -831,7 +906,10 @@ export default function ReportsPage() {
                           </span>
                         </div>
 
-                        <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#1B2A40]">
+                        <div
+                          className="flex h-3 w-full overflow-hidden rounded-full bg-[#1B2A40]"
+                          aria-label={`${month.label}: ${month.newCustomers} new and ${month.returningCustomers} returning customers`}
+                        >
                           <div
                             className="bg-blue-500 transition-all duration-500"
                             style={{ width: `${newWidth}%` }}
@@ -974,14 +1052,16 @@ export default function ReportsPage() {
         </section>
 
         {/* Product and customer rankings */}
-        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 sm:gap-5">
+        <div className="grid min-w-0 grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
           <section className={`${panel} min-w-0 p-4 sm:p-6`}>
             <SectionHeading
               title="Top Products"
               description="Ranked by revenue"
               action={
                 <button
+                  type="button"
                   onClick={exportProducts}
+                  disabled={topProducts.length === 0}
                   className={`${buttonStyle} w-full sm:w-auto`}
                 >
                   Export CSV ↓
@@ -1037,7 +1117,9 @@ export default function ReportsPage() {
               description="Ranked by total spending"
               action={
                 <button
+                  type="button"
                   onClick={exportCustomers}
+                  disabled={topCustomers.length === 0}
                   className={`${buttonStyle} w-full sm:w-auto`}
                 >
                   Export CSV ↓
@@ -1053,7 +1135,7 @@ export default function ReportsPage() {
               <div className="space-y-1">
                 {topCustomers.map((customer, index) => (
                   <div
-                    key={customer.name + index}
+                    key={`${customer.name}-${index}`}
                     className="flex min-w-0 items-center justify-between gap-2 border-b border-[#26364D]/70 py-4 last:border-0 sm:gap-3"
                   >
                     <div className="flex min-w-0 items-center gap-2 sm:gap-3">
@@ -1087,8 +1169,10 @@ export default function ReportsPage() {
             description="Download reports as spreadsheet-compatible CSV files."
             action={
               <button
+                type="button"
                 onClick={exportOrders}
-                className="w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-500 sm:w-auto"
+                disabled={filteredOrders.length === 0}
+                className="w-full rounded-xl bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#111827] transition hover:bg-[#E6C45A] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 Download Orders CSV ↓
               </button>

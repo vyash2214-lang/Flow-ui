@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-table";
 
 import { createClient } from "../../../lib/supabase";
+import { ConfirmDialog } from "@workspace/ui/components/confirm-dialog";
 
 interface Customer {
   id: string;
@@ -25,6 +26,7 @@ interface Customer {
   country: string;
   created_at: string;
   updated_at: string;
+  archived_at: string | null;
 }
 
 interface CustomerForm {
@@ -32,6 +34,8 @@ interface CustomerForm {
   email: string;
   country: string;
 }
+
+type CustomerView = "active" | "archived";
 
 const emptyForm: CustomerForm = {
   name: "",
@@ -50,6 +54,7 @@ export default function CustomersPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [view, setView] = useState<CustomerView>("active");
   const [search, setSearch] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
 
@@ -60,13 +65,42 @@ export default function CustomersPage() {
   const [form, setForm] = useState<CustomerForm>(emptyForm);
   const [error, setError] = useState("");
 
+  // Archive states
+  const [customerToDelete, setCustomerToDelete] =
+    useState<Customer | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Restore states
+  const [customerToRestore, setCustomerToRestore] =
+    useState<Customer | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const [restoreError, setRestoreError] = useState("");
+
+  // Notifications
+const [successMessage, setSuccessMessage] = useState("");
+const [activityWarning, setActivityWarning] = useState("");
+
+  // Load customers according to the selected view
   const loadCustomers = useCallback(
-    async (currentUserId: string) => {
-      const { data, error } = await supabase
+    async (
+      currentUserId: string,
+      selectedView: CustomerView = "active"
+    ) => {
+      let query = supabase
         .from("customers")
         .select("*")
-        .eq("user_id", currentUserId)
-        .order("created_at", { ascending: false });
+        .eq("user_id", currentUserId);
+
+      if (selectedView === "active") {
+        query = query.is("archived_at", null);
+      } else {
+        query = query.not("archived_at", "is", null);
+      }
+
+      const { data, error } = await query.order("created_at", {
+        ascending: false,
+      });
 
       if (error) {
         setError(error.message);
@@ -79,6 +113,7 @@ export default function CustomersPage() {
     [supabase]
   );
 
+  // Initialize authenticated user
   useEffect(() => {
     async function initialize() {
       setLoading(true);
@@ -92,12 +127,28 @@ export default function CustomersPage() {
       }
 
       setUserId(data.user.id);
-      await loadCustomers(data.user.id);
+      await loadCustomers(data.user.id, "active");
       setLoading(false);
     }
 
     initialize();
   }, [supabase, loadCustomers]);
+
+  // Switch between active and archived customers
+  const switchView = async (selectedView: CustomerView) => {
+    if (selectedView === view || loading) return;
+
+    setView(selectedView);
+    setSearch("");
+    setSorting([]);
+    setError("");
+    setSuccessMessage("");
+    setLoading(true);
+
+    await loadCustomers(userId, selectedView);
+
+    setLoading(false);
+  };
 
   const openAddDialog = () => {
     setEditingCustomer(null);
@@ -126,56 +177,146 @@ export default function CustomersPage() {
     setError("");
   };
 
-  const handleDelete = useCallback(
-    async (customer: Customer) => {
-      const confirmed = window.confirm(
-        `Are you sure you want to delete ${customer.name}?`
-      );
+  // Open archive confirmation
+  const handleDelete = useCallback((customer: Customer) => {
+    setCustomerToDelete(customer);
+    setDeleteError("");
+    setSuccessMessage("");
+  }, []);
 
-      if (!confirmed) return;
+  // Archive customer
+  const confirmDelete = async () => {
+    if (!customerToDelete || deleting || !userId) return;
 
-      const { error } = await supabase
+    setDeleting(true);
+    setDeleteError("");
+
+    try {
+      const { data, error } = await supabase
         .from("customers")
-        .delete()
-        .eq("id", customer.id)
-        .eq("user_id", userId);
+        .update({
+          archived_at: new Date().toISOString(),
+        })
+        .eq("id", customerToDelete.id)
+        .eq("user_id", userId)
+        .is("archived_at", null)
+        .select("id")
+        .maybeSingle();
 
       if (error) {
-        window.alert(error.message);
+        setDeleteError(error.message);
         return;
       }
 
+      if (!data) {
+        setDeleteError(
+          "This customer could not be archived. They may already be archived or unavailable."
+        );
+        return;
+      }
+
+      const archivedName = customerToDelete.name;
+
       setCustomers((previous) =>
-        previous.filter((item) => item.id !== customer.id)
+        previous.filter((item) => item.id !== customerToDelete.id)
       );
-    },
-    [supabase, userId]
-  );
 
-  const logCustomerActivity = async (
-    customerId: string,
-    activityType: string,
-    description: string
-  ) => {
-    const { error } = await supabase
-      .from("customer_activities")
-      .insert({
-        user_id: userId,
-        customer_id: customerId,
-        activity_type: activityType,
-        description,
-      });
-
-    if (error) {
-      console.error("Activity logging failed:", error.message);
-
-      window.alert(
-        "Customer was saved, but activity logging failed: " +
-          error.message
+      setCustomerToDelete(null);
+      setSuccessMessage(`${archivedName} was successfully archived.`);
+    } catch {
+      setDeleteError(
+        "Something went wrong while archiving this customer. Please try again."
       );
+    } finally {
+      setDeleting(false);
     }
   };
 
+  // Open restore confirmation
+  const handleRestore = useCallback((customer: Customer) => {
+    setCustomerToRestore(customer);
+    setRestoreError("");
+    setSuccessMessage("");
+  }, []);
+
+  // Restore archived customer
+  const confirmRestore = async () => {
+    if (!customerToRestore || restoring || !userId) return;
+
+    setRestoring(true);
+    setRestoreError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("customers")
+        .update({
+          archived_at: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", customerToRestore.id)
+        .eq("user_id", userId)
+        .not("archived_at", "is", null)
+        .select("id")
+        .maybeSingle();
+
+      if (error) {
+        setRestoreError(
+          error.code === "23505"
+            ? "This customer could not be restored because another customer already uses the same unique information."
+            : error.message
+        );
+        return;
+      }
+
+      if (!data) {
+        setRestoreError(
+          "This customer could not be restored. They may already be active or unavailable."
+        );
+        return;
+      }
+
+      const restoredName = customerToRestore.name;
+
+      setCustomers((previous) =>
+        previous.filter((item) => item.id !== customerToRestore.id)
+      );
+
+      setCustomerToRestore(null);
+      setSuccessMessage(`${restoredName} was successfully restored.`);
+    } catch {
+      setRestoreError(
+        "Something went wrong while restoring this customer. Please try again."
+      );
+    } finally {
+      setRestoring(false);
+    }
+  };
+
+// Log customer activity
+const logCustomerActivity = async (
+  customerId: string,
+  activityType: string,
+  description: string
+) => {
+  const { error } = await supabase
+    .from("customer_activities")
+    .insert({
+      user_id: userId,
+      customer_id: customerId,
+      activity_type: activityType,
+      description,
+    });
+
+  if (error) {
+    console.error("Activity logging failed:", error.message);
+
+    setActivityWarning(
+      "Customer was saved successfully, but its activity history could not be updated."
+    );
+  }
+};
+
+  // Add or update customer
   const handleSubmit = async (
     event: React.FormEvent<HTMLFormElement>
   ) => {
@@ -193,75 +334,78 @@ export default function CustomersPage() {
 
     setSaving(true);
 
-    if (editingCustomer) {
-      const { data, error } = await supabase
-        .from("customers")
-        .update({
-          name,
-          email,
-          country,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", editingCustomer.id)
-        .eq("user_id", userId)
-        .select("id")
-        .single();
+    try {
+      if (editingCustomer) {
+        const { data, error } = await supabase
+          .from("customers")
+          .update({
+            name,
+            email,
+            country,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", editingCustomer.id)
+          .eq("user_id", userId)
+          .is("archived_at", null)
+          .select("id")
+          .single();
 
-      if (error || !data) {
-        setError(
-          error?.code === "23505"
-            ? "A customer with this email already exists."
-            : error?.message || "Unable to update customer."
+        if (error || !data) {
+          setError(
+            error?.code === "23505"
+              ? "A customer with this email already exists."
+              : error?.message || "Unable to update customer."
+          );
+          return;
+        }
+
+        await logCustomerActivity(
+          data.id,
+          "updated",
+          `Updated customer details for ${name}.`
         );
+      } else {
+        const { data, error } = await supabase
+          .from("customers")
+          .insert({
+            user_id: userId,
+            name,
+            email,
+            country,
+          })
+          .select("id")
+          .single();
 
-        setSaving(false);
-        return;
+        if (error || !data) {
+          setError(
+            error?.code === "23505"
+              ? "A customer with this email already exists."
+              : error?.message || "Unable to create customer."
+          );
+          return;
+        }
+
+        await logCustomerActivity(
+          data.id,
+          "created",
+          `Created customer ${name}.`
+        );
       }
 
-      await logCustomerActivity(
-        data.id,
-        "updated",
-        `Updated customer details for ${name}.`
-      );
-    } else {
-      const { data, error } = await supabase
-        .from("customers")
-        .insert({
-          user_id: userId,
-          name,
-          email,
-          country,
-        })
-        .select("id")
-        .single();
+      await loadCustomers(userId, "active");
 
-      if (error || !data) {
-        setError(
-          error?.code === "23505"
-            ? "A customer with this email already exists."
-            : error?.message || "Unable to create customer."
-        );
-
-        setSaving(false);
-        return;
-      }
-
-      await logCustomerActivity(
-        data.id,
-        "created",
-        `Created customer ${name}.`
-      );
+      setDialogOpen(false);
+      setEditingCustomer(null);
+      setForm(emptyForm);
+      setError("");
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
     }
-
-    await loadCustomers(userId);
-
-    setSaving(false);
-    setDialogOpen(false);
-    setEditingCustomer(null);
-    setForm(emptyForm);
-    setError("");
   };
 
+  // Customer table columns
   const columns = useMemo<ColumnDef<Customer>[]>(
     () => [
       {
@@ -282,7 +426,7 @@ export default function CustomersPage() {
               </Link>
 
               <p className="mt-1 text-xs text-[#718096]">
-                Customer
+                {view === "archived" ? "Archived customer" : "Customer"}
               </p>
             </div>
           </div>
@@ -322,32 +466,66 @@ export default function CustomersPage() {
           </span>
         ),
       },
+      ...(view === "archived"
+        ? [
+            {
+              id: "archived_at",
+              header: "ARCHIVED ON",
+              enableSorting: false,
+              cell: ({ row }: { row: { original: Customer } }) => (
+                <span className="text-sm text-[#8190A5]">
+                  {row.original.archived_at
+                    ? new Date(
+                        row.original.archived_at
+                      ).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "—"}
+                </span>
+              ),
+            } as ColumnDef<Customer>,
+          ]
+        : []),
       {
         id: "actions",
         header: "ACTIONS",
         enableSorting: false,
         cell: ({ row }) => (
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openEditDialog(row.original)}
-              className="rounded-lg border border-[#26364C] bg-[#111C2D]/60 px-3 py-2 text-xs font-medium text-[#C4D0E0] transition-all hover:border-[#1677F9]/50 hover:bg-[#1677F9]/10 hover:text-[#65A5FF]"
-            >
-              Edit
-            </button>
+            {view === "active" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openEditDialog(row.original)}
+                  className="rounded-lg border border-[#26364C] bg-[#111C2D]/60 px-3 py-2 text-xs font-medium text-[#C4D0E0] transition-all hover:border-[#1677F9]/50 hover:bg-[#1677F9]/10 hover:text-[#65A5FF]"
+                >
+                  Edit
+                </button>
 
-            <button
-              type="button"
-              onClick={() => handleDelete(row.original)}
-              className="rounded-lg px-3 py-2 text-xs font-medium text-[#E58C96] transition-all hover:bg-red-500/10 hover:text-red-300"
-            >
-              Delete
-            </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(row.original)}
+                  className="rounded-lg px-3 py-2 text-xs font-medium text-[#E58C96] transition-all hover:bg-red-500/10 hover:text-red-300"
+                >
+                  Archive
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleRestore(row.original)}
+                className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs font-medium text-emerald-400 transition-all hover:border-emerald-500/40 hover:bg-emerald-500/15"
+              >
+                Restore
+              </button>
+            )}
           </div>
         ),
       },
     ],
-    [handleDelete]
+    [view, handleDelete, handleRestore]
   );
 
   const table = useReactTable({
@@ -418,27 +596,28 @@ export default function CustomersPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={openAddDialog}
-              className="inline-flex w-full shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#1677F9] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#1677F9]/15 transition-all hover:-translate-y-0.5 hover:bg-[#3189FF] hover:shadow-[#1677F9]/25 sm:w-auto"
-            >
-              <span className="text-xl leading-none">+</span>
-              Add customer
-            </button>
+            {view === "active" && (
+              <button
+                type="button"
+                onClick={openAddDialog}
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#1677F9] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-[#1677F9]/15 transition-all hover:-translate-y-0.5 hover:bg-[#3189FF] hover:shadow-[#1677F9]/25 lg:w-auto"
+              >
+                <span className="text-xl leading-none">+</span>
+                Add customer
+              </button>
+            )}
           </div>
 
           {/* Summary cards */}
           <div className="mb-6 grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 sm:mb-7 sm:gap-4 lg:grid-cols-3">
 
-            {/* Total customers */}
             <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-4 transition-all hover:border-[#1677F9]/35 sm:p-5">
               <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#1677F9]/[0.08] blur-3xl transition-all group-hover:bg-[#1677F9]/[0.14]" />
 
               <div className="relative flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[#AAB8CC]">
-                    Total customers
+                    {view === "active" ? "Active customers" : "Archived customers"}
                   </p>
 
                   <p className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-3xl">
@@ -446,7 +625,9 @@ export default function CustomersPage() {
                   </p>
 
                   <p className="mt-2 text-xs leading-relaxed text-[#77879D]">
-                    Customer records in your workspace
+                    {view === "active"
+                      ? "Active customer records in your workspace"
+                      : "Customer records preserved in your archive"}
                   </p>
                 </div>
 
@@ -456,7 +637,6 @@ export default function CustomersPage() {
               </div>
             </div>
 
-            {/* Current view */}
             <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-4 transition-all hover:border-[#9945E8]/35 sm:p-5">
               <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#9945E8]/[0.07] blur-3xl" />
 
@@ -472,8 +652,8 @@ export default function CustomersPage() {
 
                   <p className="mt-2 text-xs leading-relaxed text-[#77879D]">
                     {search
-                      ? "Customers matching your search"
-                      : "Customers matching current filters"}
+                      ? "Records matching your search"
+                      : "Records in the selected view"}
                   </p>
                 </div>
 
@@ -483,27 +663,28 @@ export default function CustomersPage() {
               </div>
             </div>
 
-            {/* Recently added */}
             <div className="group relative col-span-1 min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] p-4 transition-all hover:border-[#16B978]/35 min-[390px]:col-span-2 lg:col-span-1 sm:p-5">
               <div className="absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#16B978]/[0.07] blur-3xl" />
 
               <div className="relative flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-[#AAB8CC]">
-                    Added this month
+                    {view === "active" ? "Added this month" : "Archive status"}
                   </p>
 
                   <p className="mt-3 text-2xl font-semibold tracking-tight text-white sm:mt-4 sm:text-3xl">
-                    {loading ? "—" : recentlyAdded}
+                    {loading ? "—" : view === "active" ? recentlyAdded : "Safe"}
                   </p>
 
                   <p className="mt-2 text-xs leading-relaxed text-[#77879D]">
-                    New customer records this month
+                    {view === "active"
+                      ? "New customer records this month"
+                      : "Records and historical data preserved"}
                   </p>
                 </div>
 
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#16B978]/20 bg-[#16B978]/10 text-xl text-[#36D99A] sm:h-11 sm:w-11">
-                  ↗
+                  {view === "active" ? "↗" : "✓"}
                 </div>
               </div>
             </div>
@@ -512,12 +693,12 @@ export default function CustomersPage() {
           {/* Customer table */}
           <div className="min-w-0 overflow-hidden rounded-2xl border border-[#1D2B40] bg-[#0B1526] shadow-xl shadow-black/20">
 
-            {/* Table header and toolbar */}
+            {/* Table toolbar */}
             <div className="flex min-w-0 flex-col gap-4 border-b border-[#1D2B40] p-4 sm:gap-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-base font-semibold text-white">
-                    All customers
+                    {view === "active" ? "All customers" : "Archived customers"}
                   </h2>
 
                   <span className="rounded-md border border-[#1677F9]/20 bg-[#1677F9]/10 px-2 py-0.5 text-[10px] font-semibold text-[#65A5FF]">
@@ -526,12 +707,45 @@ export default function CustomersPage() {
                 </div>
 
                 <p className="mt-1.5 text-xs leading-relaxed text-[#77879D]">
-                  View, search and manage your customer database.
+                  {view === "active"
+                    ? "View, search and manage your customer database."
+                    : "View archived records and restore customers whenever needed."}
                 </p>
               </div>
 
               <div className="flex w-full min-w-0 flex-col gap-3 sm:flex-row lg:w-auto">
-                <div className="relative w-full min-w-0 sm:w-[280px]">
+
+                {/* Active / Archived tabs */}
+                <div className="flex shrink-0 rounded-xl border border-[#26364C] bg-[#080F1C] p-1">
+                  <button
+                    type="button"
+                    onClick={() => switchView("active")}
+                    disabled={loading}
+                    className={`flex-1 rounded-lg px-4 py-2.5 text-xs font-semibold transition-all disabled:cursor-not-allowed ${
+                      view === "active"
+                        ? "bg-[#1677F9] text-white shadow-md shadow-[#1677F9]/15"
+                        : "text-[#8190A5] hover:text-white"
+                    }`}
+                  >
+                    Active
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => switchView("archived")}
+                    disabled={loading}
+                    className={`flex-1 rounded-lg px-4 py-2.5 text-xs font-semibold transition-all disabled:cursor-not-allowed ${
+                      view === "archived"
+                        ? "bg-[#1677F9] text-white shadow-md shadow-[#1677F9]/15"
+                        : "text-[#8190A5] hover:text-white"
+                    }`}
+                  >
+                    Archived
+                  </button>
+                </div>
+
+                {/* Search */}
+                <div className="relative w-full min-w-0 sm:w-[230px]">
                   <svg
                     className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#77879D]"
                     viewBox="0 0 24 24"
@@ -550,7 +764,11 @@ export default function CustomersPage() {
                       setSearch(event.target.value);
                       table.setPageIndex(0);
                     }}
-                    placeholder="Search customers..."
+                    placeholder={
+                      view === "active"
+                        ? "Search customers..."
+                        : "Search archived..."
+                    }
                     className="w-full rounded-xl border border-[#26364C] bg-[#080F1C] py-3 pl-10 pr-10 text-sm text-[#EDF3FC] outline-none transition-all placeholder:text-[#64748B] focus:border-[#1677F9] focus:ring-2 focus:ring-[#1677F9]/15"
                   />
 
@@ -577,11 +795,11 @@ export default function CustomersPage() {
                 <div className="mb-4 h-8 w-8 animate-spin rounded-full border-2 border-[#26364C] border-t-[#1677F9]" />
 
                 <p className="text-sm font-medium text-[#D5DFEC]">
-                  Loading customers
+                  Loading {view === "active" ? "customers" : "archive"}
                 </p>
 
                 <p className="mt-1 text-xs text-[#77879D]">
-                  Fetching your customer records...
+                  Fetching your records...
                 </p>
               </div>
             ) : error && !dialogOpen ? (
@@ -662,22 +880,26 @@ export default function CustomersPage() {
                             className="px-4 py-20 text-center sm:px-6 sm:py-24"
                           >
                             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[#26364C] bg-[#111C2D] text-2xl text-[#65A5FF]">
-                              ♙
+                              {view === "active" ? "♙" : "▣"}
                             </div>
 
                             <p className="font-semibold text-white">
                               {search
                                 ? "No matching customers found"
-                                : "No customers yet"}
+                                : view === "active"
+                                  ? "No customers yet"
+                                  : "Your archive is empty"}
                             </p>
 
                             <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#8190A5]">
                               {search
                                 ? "Try adjusting your search to find what you're looking for."
-                                : "Your customer database is empty. Add your first customer to get started."}
+                                : view === "active"
+                                  ? "Your customer database is empty. Add your first customer to get started."
+                                  : "Customers you archive will appear here. You can restore them at any time."}
                             </p>
 
-                            {!search && (
+                            {!search && view === "active" && (
                               <button
                                 type="button"
                                 onClick={openAddDialog}
@@ -704,7 +926,7 @@ export default function CustomersPage() {
                     <span className="font-semibold text-[#EDF3FC]">
                       {filteredCount}
                     </span>{" "}
-                    customers
+                    {view === "active" ? "customers" : "archived customers"}
                   </p>
 
                   <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
@@ -768,7 +990,6 @@ export default function CustomersPage() {
               aria-labelledby="customer-dialog-title"
               className="my-auto max-h-[calc(100dvh-24px)] w-full max-w-[460px] overflow-y-auto rounded-2xl border border-[#26364C] bg-[#0B1526] shadow-2xl shadow-black/50 sm:max-h-[calc(100dvh-32px)]"
             >
-              {/* Modal header */}
               <div className="flex items-start justify-between gap-3 border-b border-[#1D2B40] p-4 sm:p-6">
                 <div className="min-w-0">
                   <div className="mb-2 flex items-center gap-2">
@@ -806,7 +1027,6 @@ export default function CustomersPage() {
                 </button>
               </div>
 
-              {/* Modal form */}
               <form onSubmit={handleSubmit} className="p-4 sm:p-6">
                 <div className="space-y-4 sm:space-y-5">
                   <div>
@@ -888,7 +1108,6 @@ export default function CustomersPage() {
                   </div>
                 )}
 
-                {/* Modal actions */}
                 <div className="mt-6 flex flex-col-reverse gap-3 border-t border-[#1D2B40] pt-5 min-[400px]:flex-row sm:mt-7">
                   <button
                     type="button"
@@ -913,6 +1132,75 @@ export default function CustomersPage() {
                 </div>
               </form>
             </div>
+          </div>
+        )}
+
+        {/* Archive confirmation */}
+        <ConfirmDialog
+          open={!!customerToDelete}
+          title="Archive customer?"
+          description={
+            customerToDelete
+              ? `Are you sure you want to archive ${customerToDelete.name}? Their orders and historical records will be preserved.`
+              : ""
+          }
+          confirmLabel="Archive customer"
+          cancelLabel="Keep customer"
+          isLoading={deleting}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onOpenChange={(open) => {
+            if (!open && !deleting) {
+              setCustomerToDelete(null);
+              setDeleteError("");
+            }
+          }}
+        />
+
+        {/* Restore confirmation */}
+        <ConfirmDialog
+          open={!!customerToRestore}
+          title="Restore customer?"
+          description={
+            customerToRestore
+              ? `Restore ${customerToRestore.name} to your active customer list? Their existing orders and historical records will remain available.`
+              : ""
+          }
+          confirmLabel="Restore customer"
+          cancelLabel="Cancel"
+          isLoading={restoring}
+          error={restoreError}
+          onConfirm={confirmRestore}
+          onOpenChange={(open) => {
+            if (!open && !restoring) {
+              setCustomerToRestore(null);
+              setRestoreError("");
+            }
+          }}
+        />
+
+        {/* Success notification */}
+        {successMessage && (
+          <div
+            role="status"
+            className="fixed bottom-5 right-5 z-[110] flex max-w-[calc(100vw-40px)] items-center gap-3 rounded-xl border border-emerald-500/20 bg-[#10251F] px-4 py-3 shadow-xl shadow-black/30 animate-in fade-in slide-in-from-bottom-2 duration-200"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+              ✓
+            </span>
+
+            <p className="text-sm font-medium text-[#D7F5E8]">
+              {successMessage}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => setSuccessMessage("")}
+              className="ml-2 text-lg text-[#8190A5] transition hover:text-white"
+              aria-label="Dismiss notification"
+            >
+              ×
+            </button>
           </div>
         )}
       </main>

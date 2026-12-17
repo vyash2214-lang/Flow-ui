@@ -1,9 +1,24 @@
 
 "use client";
 
-import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "../../../lib/supabase";
+
+type MessageType = "success" | "error";
+
+const AVATAR_MAX_SIZE = 2 * 1024 * 1024;
+
+const AVATAR_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 export default function SettingsPage() {
   const router = useRouter();
@@ -14,24 +29,35 @@ export default function SettingsPage() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
+  const [profileMessageType, setProfileMessageType] =
+    useState<MessageType>("error");
   const [email, setEmail] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
+  const [passwordMessageType, setPasswordMessageType] =
+    useState<MessageType>("error");
   const [passwordLoading, setPasswordLoading] = useState(false);
 
   const [newEmail, setNewEmail] = useState("");
   const [emailMessage, setEmailMessage] = useState("");
+  const [emailMessageType, setEmailMessageType] =
+    useState<MessageType>("error");
   const [emailLoading, setEmailLoading] = useState(false);
+
+  const [logoutLoading, setLogoutLoading] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteMessage, setDeleteMessage] = useState("");
 
+  // Load the authenticated user's profile.
   useEffect(() => {
+    let active = true;
+
     async function loadProfile() {
       const supabase = createClient();
 
@@ -40,6 +66,8 @@ export default function SettingsPage() {
           data: { user },
           error,
         } = await supabase.auth.getUser();
+
+        if (!active) return;
 
         if (error || !user) {
           router.replace("/");
@@ -50,21 +78,71 @@ export default function SettingsPage() {
         setFullName(user.user_metadata?.full_name || "");
         setAvatarUrl(user.user_metadata?.avatar_url || "");
       } catch {
-        setProfileMessage("Unable to load your profile.");
+        if (active) {
+          setProfileMessage("Unable to load your profile.");
+          setProfileMessageType("error");
+        }
       } finally {
-        setProfileLoading(false);
+        if (active) setProfileLoading(false);
       }
     }
 
     loadProfile();
+
+    return () => {
+      active = false;
+    };
   }, [router]);
+
+  // Close the confirmation dialog with Escape and prevent background scrolling.
+  useEffect(() => {
+    if (!deleteDialogOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && !deleteLoading) {
+        setDeleteDialogOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [deleteDialogOpen, deleteLoading]);
+
+  function showProfileMessage(value: string, type: MessageType = "error") {
+    setProfileMessage(value);
+    setProfileMessageType(type);
+  }
+
+  function showPasswordMessage(value: string, type: MessageType = "error") {
+    setPasswordMessage(value);
+    setPasswordMessageType(type);
+  }
+
+  function showEmailMessage(value: string, type: MessageType = "error") {
+    setEmailMessage(value);
+    setEmailMessageType(type);
+  }
 
   async function saveProfile(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setProfileMessage("");
+    showProfileMessage("");
 
-    if (!fullName.trim()) {
-      setProfileMessage("Please enter your full name.");
+    const trimmedName = fullName.trim();
+
+    if (!trimmedName) {
+      showProfileMessage("Please enter your full name.");
+      return;
+    }
+
+    if (trimmedName.length > 100) {
+      showProfileMessage("Your name must be 100 characters or fewer.");
       return;
     }
 
@@ -75,18 +153,19 @@ export default function SettingsPage() {
 
       const { error } = await supabase.auth.updateUser({
         data: {
-          full_name: fullName.trim(),
+          full_name: trimmedName,
         },
       });
 
       if (error) {
-        setProfileMessage(error.message);
+        showProfileMessage(error.message);
         return;
       }
 
-      setProfileMessage("Profile updated successfully.");
+      setFullName(trimmedName);
+      showProfileMessage("Profile updated successfully.", "success");
     } catch {
-      setProfileMessage("Unable to update your profile.");
+      showProfileMessage("Unable to update your profile. Please try again.");
     } finally {
       setProfileSaving(false);
     }
@@ -97,16 +176,18 @@ export default function SettingsPage() {
 
     if (!file) return;
 
-    setProfileMessage("");
+    showProfileMessage("");
 
-    if (!file.type.startsWith("image/")) {
-      setProfileMessage("Please select an image file.");
+    const extension = AVATAR_TYPES[file.type];
+
+    if (!extension) {
+      showProfileMessage("Please select a JPG, PNG, or WebP image.");
       e.target.value = "";
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setProfileMessage("Image must be smaller than 5 MB.");
+    if (file.size > AVATAR_MAX_SIZE) {
+      showProfileMessage("Your profile picture must be smaller than 2 MB.");
       e.target.value = "";
       return;
     }
@@ -125,7 +206,6 @@ export default function SettingsPage() {
         throw new Error("Your session has expired. Please sign in again.");
       }
 
-      const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
       const filePath = `${user.id}/avatar-${Date.now()}.${extension}`;
 
       const { error: uploadError } = await supabase.storage
@@ -152,10 +232,14 @@ export default function SettingsPage() {
       if (updateError) throw updateError;
 
       setAvatarUrl(publicUrl);
-      setProfileMessage("Profile picture updated successfully.");
+      showProfileMessage(
+        "Profile picture updated successfully.",
+        "success"
+      );
     } catch (err) {
       console.error("Avatar upload error:", err);
-      setProfileMessage(
+
+      showProfileMessage(
         err instanceof Error
           ? err.message
           : "Unable to upload your profile picture."
@@ -168,20 +252,29 @@ export default function SettingsPage() {
 
   async function changePassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setPasswordMessage("");
+    showPasswordMessage("");
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordMessage("Please fill in all password fields.");
+      showPasswordMessage("Please fill in all password fields.");
       return;
     }
 
     if (newPassword.length < 6) {
-      setPasswordMessage("Your new password must be at least 6 characters.");
+      showPasswordMessage(
+        "Your new password must be at least 6 characters."
+      );
+      return;
+    }
+
+    if (newPassword === currentPassword) {
+      showPasswordMessage(
+        "Your new password must be different from your current password."
+      );
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordMessage("New passwords do not match.");
+      showPasswordMessage("New passwords do not match.");
       return;
     }
 
@@ -196,7 +289,7 @@ export default function SettingsPage() {
       } = await supabase.auth.getUser();
 
       if (userError || !user || !user.email) {
-        setPasswordMessage("Your session has expired. Please sign in again.");
+        showPasswordMessage("Your session has expired. Please sign in again.");
         router.replace("/");
         return;
       }
@@ -208,7 +301,7 @@ export default function SettingsPage() {
         });
 
       if (signInError) {
-        setPasswordMessage("Your current password is incorrect.");
+        showPasswordMessage("Your current password is incorrect.");
         return;
       }
 
@@ -217,16 +310,22 @@ export default function SettingsPage() {
       });
 
       if (error) {
-        setPasswordMessage(error.message);
+        showPasswordMessage(error.message);
         return;
       }
 
-      setPasswordMessage("Your password has been updated successfully.");
+      showPasswordMessage(
+        "Your password has been updated successfully.",
+        "success"
+      );
+
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     } catch {
-      setPasswordMessage("Unable to update your password. Please try again.");
+      showPasswordMessage(
+        "Unable to update your password. Please try again."
+      );
     } finally {
       setPasswordLoading(false);
     }
@@ -234,10 +333,12 @@ export default function SettingsPage() {
 
   async function changeEmail(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setEmailMessage("");
+    showEmailMessage("");
 
-    if (!newEmail.trim()) {
-      setEmailMessage("Please enter your new email address.");
+    const trimmedEmail = newEmail.trim();
+
+    if (!trimmedEmail) {
+      showEmailMessage("Please enter your new email address.");
       return;
     }
 
@@ -252,32 +353,33 @@ export default function SettingsPage() {
       } = await supabase.auth.getUser();
 
       if (userError || !user) {
-        setEmailMessage("Your session has expired. Please sign in again.");
+        showEmailMessage("Your session has expired. Please sign in again.");
         router.replace("/");
         return;
       }
 
-      if (newEmail.trim().toLowerCase() === user.email?.toLowerCase()) {
-        setEmailMessage("This is already your current email address.");
+      if (trimmedEmail.toLowerCase() === user.email?.toLowerCase()) {
+        showEmailMessage("This is already your current email address.");
         return;
       }
 
       const { error } = await supabase.auth.updateUser({
-        email: newEmail.trim(),
+        email: trimmedEmail,
       });
 
       if (error) {
-        setEmailMessage(error.message);
+        showEmailMessage(error.message);
         return;
       }
 
-      setEmailMessage(
-        "Verification instructions have been sent. Follow the email instructions to complete your email change."
+      showEmailMessage(
+        "Verification instructions have been sent. Follow the email instructions to complete your email change.",
+        "success"
       );
 
       setNewEmail("");
     } catch {
-      setEmailMessage("Unable to update your email. Please try again.");
+      showEmailMessage("Unable to update your email. Please try again.");
     } finally {
       setEmailLoading(false);
     }
@@ -300,18 +402,19 @@ export default function SettingsPage() {
         credentials: "same-origin",
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(data.error || "Unable to delete your account.");
+        throw new Error(
+          data?.error || "Unable to delete your account."
+        );
       }
 
-      if (!data.success) {
+      if (!data?.success) {
         throw new Error("Account deletion could not be confirmed.");
       }
 
       setDeleteDialogOpen(false);
-
       router.replace("/");
       router.refresh();
     } catch (error) {
@@ -326,13 +429,31 @@ export default function SettingsPage() {
   }
 
   async function handleLogout() {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    router.replace("/");
+    if (logoutLoading) return;
+
+    setLogoutLoading(true);
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signOut();
+
+      if (error) throw error;
+
+      router.replace("/");
+      router.refresh();
+    } catch (error) {
+      console.error("Sign out error:", error);
+      showProfileMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to sign out. Please try again."
+      );
+      setLogoutLoading(false);
+    }
   }
 
   const inputClass =
-    "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+    "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-3 text-sm text-[#E8EEF7] outline-none transition placeholder:text-slate-500 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60";
 
   const labelClass = "mb-2 block text-sm font-medium text-slate-300";
 
@@ -351,6 +472,7 @@ export default function SettingsPage() {
       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/15 bg-blue-500/10 text-lg text-blue-400">
         {icon}
       </div>
+
       <div className="min-w-0">
         <h2 className="break-words text-base font-semibold text-[#E8EEF7]">
           {title}
@@ -362,15 +484,13 @@ export default function SettingsPage() {
     </div>
   );
 
-  const message = (
-    value: string,
-    type: "success" | "error" = "error"
-  ) => {
+  const message = (value: string, type: MessageType = "error") => {
     if (!value) return null;
 
     return (
       <div
-        role="status"
+        role={type === "error" ? "alert" : "status"}
+        aria-live={type === "error" ? "assertive" : "polite"}
         className={`mt-4 break-words rounded-xl border px-4 py-3 text-sm ${
           type === "success"
             ? "border-emerald-500/20 bg-emerald-500/[0.07] text-emerald-300"
@@ -446,39 +566,53 @@ export default function SettingsPage() {
             </div>
 
             <div className="w-full shrink-0 sm:w-auto">
-              <label className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl border border-[#30435E] bg-[#17243A] px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:border-blue-500/50 hover:bg-[#1C2D48] sm:w-auto">
+              <label
+                className={`inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#30435E] bg-[#17243A] px-4 py-2.5 text-sm font-medium text-slate-200 transition sm:w-auto ${
+                  avatarLoading
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer hover:border-blue-500/50 hover:bg-[#1C2D48]"
+                }`}
+              >
                 {avatarLoading ? "Uploading..." : "Change picture"}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={handleAvatarUpload}
                   disabled={avatarLoading}
-                  className="hidden"
+                  className="sr-only"
+                  aria-label="Upload profile picture"
                 />
               </label>
 
               <p className="mt-2 text-center text-[11px] text-slate-500">
-                Maximum 5 MB
+                JPG, PNG or WebP · Max 2 MB
               </p>
             </div>
           </div>
 
           <form onSubmit={saveProfile} className="min-w-0 space-y-5">
             <div className="min-w-0">
-              <label className={labelClass}>Full name</label>
+              <label htmlFor="full-name" className={labelClass}>
+                Full name
+              </label>
               <input
+                id="full-name"
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Enter your full name"
                 maxLength={100}
+                autoComplete="name"
                 className={inputClass}
               />
             </div>
 
             <div className="min-w-0">
-              <label className={labelClass}>Email address</label>
+              <label htmlFor="profile-email" className={labelClass}>
+                Email address
+              </label>
               <input
+                id="profile-email"
                 type="email"
                 value={email}
                 disabled
@@ -492,7 +626,7 @@ export default function SettingsPage() {
             <div className="flex min-w-0 flex-col gap-3 border-t border-[#26364D] pt-5 sm:flex-row sm:items-center">
               <button
                 type="submit"
-                disabled={profileSaving}
+                disabled={profileSaving || avatarLoading}
                 className={primaryButton}
               >
                 {profileSaving ? "Saving..." : "Save profile"}
@@ -504,10 +638,7 @@ export default function SettingsPage() {
             </div>
           </form>
 
-          {message(
-            profileMessage,
-            profileMessage.includes("successfully") ? "success" : "error"
-          )}
+          {message(profileMessage, profileMessageType)}
         </section>
 
         {/* Password section */}
@@ -520,8 +651,11 @@ export default function SettingsPage() {
 
           <form onSubmit={changePassword} className="min-w-0 space-y-5">
             <div className="min-w-0">
-              <label className={labelClass}>Current password</label>
+              <label htmlFor="current-password" className={labelClass}>
+                Current password
+              </label>
               <input
+                id="current-password"
                 type="password"
                 required
                 value={currentPassword}
@@ -534,8 +668,11 @@ export default function SettingsPage() {
 
             <div className="grid min-w-0 gap-5 sm:grid-cols-2">
               <div className="min-w-0">
-                <label className={labelClass}>New password</label>
+                <label htmlFor="new-password" className={labelClass}>
+                  New password
+                </label>
                 <input
+                  id="new-password"
                   type="password"
                   required
                   minLength={6}
@@ -551,8 +688,11 @@ export default function SettingsPage() {
               </div>
 
               <div className="min-w-0">
-                <label className={labelClass}>Confirm new password</label>
+                <label htmlFor="confirm-password" className={labelClass}>
+                  Confirm new password
+                </label>
                 <input
+                  id="confirm-password"
                   type="password"
                   required
                   minLength={6}
@@ -575,10 +715,7 @@ export default function SettingsPage() {
               </button>
             </div>
 
-            {message(
-              passwordMessage,
-              passwordMessage.includes("successfully") ? "success" : "error"
-            )}
+            {message(passwordMessage, passwordMessageType)}
           </form>
         </section>
 
@@ -602,8 +739,11 @@ export default function SettingsPage() {
 
           <form onSubmit={changeEmail} className="min-w-0 space-y-5">
             <div className="min-w-0">
-              <label className={labelClass}>New email address</label>
+              <label htmlFor="new-email" className={labelClass}>
+                New email address
+              </label>
               <input
+                id="new-email"
                 type="email"
                 required
                 value={newEmail}
@@ -624,10 +764,7 @@ export default function SettingsPage() {
               </button>
             </div>
 
-            {message(
-              emailMessage,
-              emailMessage.includes("sent") ? "success" : "error"
-            )}
+            {message(emailMessage, emailMessageType)}
           </form>
         </section>
 
@@ -650,9 +787,10 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="min-h-11 w-full rounded-xl border border-red-500/25 bg-red-500/[0.08] px-5 py-2.5 text-sm font-semibold text-red-400 transition hover:border-red-500/40 hover:bg-red-500/15 sm:w-auto"
+              disabled={logoutLoading}
+              className="min-h-11 w-full rounded-xl border border-red-500/25 bg-red-500/[0.08] px-5 py-2.5 text-sm font-semibold text-red-400 transition hover:border-red-500/40 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              Sign out
+              {logoutLoading ? "Signing out..." : "Sign out"}
             </button>
           </div>
         </section>
@@ -747,7 +885,10 @@ export default function SettingsPage() {
               </div>
 
               {deleteMessage && (
-                <p role="alert" className="mt-3 break-words text-sm text-red-400">
+                <p
+                  role="alert"
+                  className="mt-3 break-words text-sm text-red-400"
+                >
                   {deleteMessage}
                 </p>
               )}

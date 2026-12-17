@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "../../../../lib/supabase";
 
@@ -45,43 +45,77 @@ type Segment =
   | "inactive"
   | "high-value";
 
-const supabase = createClient();
+const panel = "rounded-2xl border border-[#26364D] bg-[#111C2E]";
 
-const formatINR = (amount: number) =>
-  new Intl.NumberFormat("en-IN", {
+const inputStyle =
+  "w-full min-w-0 rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-2.5 text-sm text-[#E8EEF7] outline-none placeholder:text-[#64748B] transition focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/10";
+
+function formatINR(amount: number) {
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
     currency: "INR",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(safeAmount);
+}
 
-const formatDate = (date: string | null) => {
+function formatDate(date: string | null) {
   if (!date) return "Never";
 
-  return new Date(date).toLocaleDateString("en-IN", {
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) return "—";
+
+  return parsed.toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
     year: "numeric",
   });
-};
+}
 
-const panel = "rounded-2xl border border-[#26364D] bg-[#111C2E]";
+function isInactive(customer: CustomerInsight) {
+  if (!customer.lastPurchase) return false;
 
-const inputStyle =
-  "w-full rounded-xl border border-[#26364D] bg-[#0B1220] px-4 py-2.5 text-sm text-[#E8EEF7] outline-none placeholder:text-[#64748B] transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10";
+  const purchaseDate = new Date(customer.lastPurchase).getTime();
+
+  if (!Number.isFinite(purchaseDate)) return false;
+
+  const daysSincePurchase =
+    (Date.now() - purchaseDate) / (1000 * 60 * 60 * 24);
+
+  return daysSincePurchase >= 90;
+}
+
+function escapeCSV(value: string | number) {
+  let text = String(value);
+
+  // Prevent spreadsheet formula injection in exported customer data.
+  if (/^[\s]*[=+\-@]/.test(text)) {
+    text = `'${text}`;
+  }
+
+  return `"${text.replace(/"/g, '""')}"`;
+}
 
 export default function CustomerInsightsPage() {
+  const supabase = useMemo(() => createClient(), []);
+
   const [customers, setCustomers] = useState<CustomerInsight[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+
   const [segment, setSegment] = useState<Segment>("all");
   const [search, setSearch] = useState("");
 
-  useEffect(() => {
-    loadInsights();
-  }, []);
+  const loadInsights = useCallback(async (isRefresh = false) => {
+    if (isRefresh) {
+      setRefreshing(true);
+    } else {
+      setLoading(true);
+    }
 
-  async function loadInsights() {
-    setLoading(true);
     setError("");
 
     try {
@@ -91,6 +125,7 @@ export default function CustomerInsightsPage() {
       } = await supabase.auth.getUser();
 
       if (authError || !user) {
+        setCustomers([]);
         setError("Please sign in to view customer insights.");
         return;
       }
@@ -125,18 +160,25 @@ export default function CustomerInsightsPage() {
       const allOrders = (orderResult.data || []) as Order[];
       const allItems = (itemResult.data || []) as OrderItem[];
 
-      const validOrders = allOrders.filter(
-        (order) => order.status.toLowerCase() !== "cancelled"
-      );
+      // Cancelled orders should not contribute to customer revenue.
+      const validOrders = allOrders.filter((order) => {
+        const status = (order.status || "").toLowerCase().trim();
+
+        return status !== "cancelled" && status !== "canceled";
+      });
 
       const orderIds = new Set(validOrders.map((order) => order.id));
       const orderTotals = new Map<string, number>();
 
+      // Calculate each order's value from its order items.
       allItems.forEach((item) => {
         if (!orderIds.has(item.order_id)) return;
 
-        const lineTotal =
-          Number(item.quantity || 0) * Number(item.unit_price || 0);
+        const quantity = Number(item.quantity) || 0;
+        const unitPrice = Number(item.unit_price) || 0;
+        const lineTotal = quantity * unitPrice;
+
+        if (!Number.isFinite(lineTotal)) return;
 
         orderTotals.set(
           item.order_id,
@@ -144,10 +186,18 @@ export default function CustomerInsightsPage() {
         );
       });
 
+      // Group orders by customer to avoid repeatedly filtering all orders.
+      const ordersByCustomer = new Map<string, Order[]>();
+
+      validOrders.forEach((order) => {
+        const existing = ordersByCustomer.get(order.customer_id) || [];
+
+        existing.push(order);
+        ordersByCustomer.set(order.customer_id, existing);
+      });
+
       const insights: CustomerInsight[] = allCustomers.map((customer) => {
-        const customerOrders = validOrders.filter(
-          (order) => order.customer_id === customer.id
-        );
+        const customerOrders = ordersByCustomer.get(customer.id) || [];
 
         const lifetimeValue = customerOrders.reduce(
           (total, order) => total + (orderTotals.get(order.id) || 0),
@@ -169,6 +219,7 @@ export default function CustomerInsightsPage() {
       setCustomers(insights);
     } catch (err) {
       console.error("Customer insights error:", err);
+
       setError(
         err instanceof Error
           ? err.message
@@ -176,8 +227,13 @@ export default function CustomerInsightsPage() {
       );
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }
+  }, [supabase]);
+
+  useEffect(() => {
+    loadInsights();
+  }, [loadInsights]);
 
   const highValueIds = useMemo(() => {
     const buyers = customers
@@ -193,37 +249,33 @@ export default function CustomerInsightsPage() {
     );
   }, [customers]);
 
-  const isInactive = (customer: CustomerInsight) => {
-    if (!customer.lastPurchase) return false;
-
-    const daysSincePurchase =
-      (Date.now() - new Date(customer.lastPurchase).getTime()) /
-      (1000 * 60 * 60 * 24);
-
-    return daysSincePurchase >= 90;
-  };
-
   const filteredCustomers = useMemo(() => {
-    return customers.filter((customer) => {
-      const query = search.toLowerCase();
+    const query = search.trim().toLowerCase();
 
+    return customers.filter((customer) => {
       const matchesSearch =
         customer.name.toLowerCase().includes(query) ||
-        (customer.email || "").toLowerCase().includes(query);
+        (customer.email || "").toLowerCase().includes(query) ||
+        (customer.country || "").toLowerCase().includes(query);
 
       if (!matchesSearch) return false;
 
       switch (segment) {
         case "repeat":
           return customer.orderCount >= 2;
+
         case "one-time":
           return customer.orderCount === 1;
+
         case "never":
           return customer.orderCount === 0;
+
         case "inactive":
           return isInactive(customer);
+
         case "high-value":
           return highValueIds.has(customer.id);
+
         default:
           return true;
       }
@@ -231,21 +283,32 @@ export default function CustomerInsightsPage() {
   }, [customers, search, segment, highValueIds]);
 
   const stats = useMemo(() => {
-    const buyers = customers.filter((customer) => customer.orderCount > 0);
+    const buyers = customers.filter(
+      (customer) => customer.orderCount > 0
+    );
 
     return {
       total: customers.length,
-      repeat: customers.filter((customer) => customer.orderCount >= 2)
-        .length,
-      oneTime: customers.filter((customer) => customer.orderCount === 1)
-        .length,
-      never: customers.filter((customer) => customer.orderCount === 0)
-        .length,
+
+      repeat: customers.filter(
+        (customer) => customer.orderCount >= 2
+      ).length,
+
+      oneTime: customers.filter(
+        (customer) => customer.orderCount === 1
+      ).length,
+
+      never: customers.filter(
+        (customer) => customer.orderCount === 0
+      ).length,
+
       inactive: customers.filter(isInactive).length,
+
       revenue: customers.reduce(
         (sum, customer) => sum + customer.lifetimeValue,
         0
       ),
+
       averageSpend:
         buyers.length > 0
           ? buyers.reduce(
@@ -388,9 +451,6 @@ export default function CustomerInsightsPage() {
       ];
     });
 
-    const escapeCSV = (value: string | number) =>
-      `"${String(value).replace(/"/g, '""')}"`;
-
     const csv = [headers, ...rows]
       .map((row) => row.map(escapeCSV).join(","))
       .join("\n");
@@ -409,7 +469,8 @@ export default function CustomerInsightsPage() {
     link.click();
     document.body.removeChild(link);
 
-    URL.revokeObjectURL(url);
+    // Allow the browser to begin the download before releasing the URL.
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   if (loading) {
@@ -418,6 +479,7 @@ export default function CustomerInsightsPage() {
         <div className="mx-auto max-w-7xl space-y-6">
           <div className="h-7 w-48 animate-pulse rounded-lg bg-[#17243A]" />
           <div className="h-12 w-72 max-w-full animate-pulse rounded-lg bg-[#17243A]" />
+
           <div className="grid grid-cols-1 gap-4 min-[390px]:grid-cols-2 xl:grid-cols-4">
             {[1, 2, 3, 4].map((item) => (
               <div
@@ -426,6 +488,7 @@ export default function CustomerInsightsPage() {
               />
             ))}
           </div>
+
           <p className="text-sm text-[#94A3B8]">
             Loading customer insights...
           </p>
@@ -437,13 +500,12 @@ export default function CustomerInsightsPage() {
   return (
     <div className="min-h-screen w-full min-w-0 overflow-x-hidden bg-[#0B1220] px-4 py-5 text-[#E8EEF7] sm:px-6 sm:py-7 lg:px-8">
       <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 sm:space-y-7">
-
         {/* Header */}
         <div className="flex min-w-0 flex-col items-start justify-between gap-4 sm:flex-row sm:items-start sm:gap-5">
           <div className="min-w-0">
             <div className="mb-3 flex items-center gap-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-blue-400" />
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-blue-400">
+              <span className="h-2 w-2 shrink-0 rounded-full bg-[#D4AF37]" />
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D4AF37]">
                 Customer management
               </span>
             </div>
@@ -460,13 +522,14 @@ export default function CustomerInsightsPage() {
 
           <button
             type="button"
-            onClick={loadInsights}
-            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/50 hover:bg-[#17243A] hover:text-white sm:w-auto"
+            onClick={() => loadInsights(true)}
+            disabled={refreshing}
+            className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-[#D4AF37]/50 hover:bg-[#17243A] hover:text-white disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             <svg
               viewBox="0 0 24 24"
               fill="none"
-              className="h-4 w-4"
+              className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
               stroke="currentColor"
               strokeWidth="1.8"
             >
@@ -481,14 +544,23 @@ export default function CustomerInsightsPage() {
                 strokeLinejoin="round"
               />
             </svg>
-            Refresh data
+            {refreshing ? "Refreshing..." : "Refresh data"}
           </button>
         </div>
 
         {error && (
           <div className="flex min-w-0 items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/[0.07] p-4 text-sm text-red-300">
             <span className="mt-0.5 shrink-0">!</span>
-            <p className="min-w-0 break-words">{error}</p>
+            <div className="min-w-0 flex-1">
+              <p className="break-words">{error}</p>
+              <button
+                type="button"
+                onClick={() => loadInsights()}
+                className="mt-2 text-xs font-semibold text-red-200 underline underline-offset-4 hover:text-white"
+              >
+                Try again
+              </button>
+            </div>
           </div>
         )}
 
@@ -554,7 +626,7 @@ export default function CustomerInsightsPage() {
                 className={`min-w-0 rounded-xl border p-4 text-left transition duration-200 ${
                   segment === item.id
                     ? item.selected
-                    : "border-[#26364D] bg-[#0B1220] hover:border-[#3B82F6]/40 hover:bg-[#17243A]"
+                    : "border-[#26364D] bg-[#0B1220] hover:border-[#D4AF37]/40 hover:bg-[#17243A]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -567,7 +639,7 @@ export default function CustomerInsightsPage() {
                   </span>
 
                   {segment === item.id && (
-                    <span className="h-2 w-2 shrink-0 rounded-full bg-blue-400" />
+                    <span className="h-2 w-2 shrink-0 rounded-full bg-[#D4AF37]" />
                   )}
                 </div>
 
@@ -621,6 +693,7 @@ export default function CustomerInsightsPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search customers..."
+                  aria-label="Search customers by name, email or country"
                   className={`${inputStyle} py-2.5 pl-10`}
                 />
               </div>
@@ -629,7 +702,7 @@ export default function CustomerInsightsPage() {
                 type="button"
                 onClick={exportCustomers}
                 disabled={filteredCustomers.length === 0}
-                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+                className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#0B1220] transition hover:bg-[#E6C45A] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -649,7 +722,6 @@ export default function CustomerInsightsPage() {
             </div>
           </div>
 
-          {/* Table scrolls internally on small screens */}
           <div className="w-full min-w-0 overflow-x-auto overscroll-x-contain">
             <table className="w-full min-w-[850px] text-left text-sm">
               <thead>
@@ -683,14 +755,17 @@ export default function CustomerInsightsPage() {
                     >
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue-500/20 bg-blue-500/10 text-sm font-semibold text-blue-300">
-                            {customer.name.charAt(0).toUpperCase()}
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#D4AF37]/20 bg-[#D4AF37]/10 text-sm font-semibold text-[#E6C45A]">
+                            {(customer.name || "C")
+                              .trim()
+                              .charAt(0)
+                              .toUpperCase()}
                           </div>
 
                           <div className="min-w-0">
                             <Link
                               href={`/customers/${customer.id}`}
-                              className="whitespace-nowrap font-medium text-[#E8EEF7] transition hover:text-blue-400"
+                              className="whitespace-nowrap font-medium text-[#E8EEF7] transition hover:text-[#E6C45A]"
                             >
                               {customer.name}
                             </Link>
@@ -757,6 +832,19 @@ export default function CustomerInsightsPage() {
                       <p className="mt-1 text-xs text-[#94A3B8]">
                         Try another search term or select a different segment.
                       </p>
+
+                      {(search || segment !== "all") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearch("");
+                            setSegment("all");
+                          }}
+                          className="mt-4 text-xs font-semibold text-[#E6C45A] transition hover:text-white"
+                        >
+                          Clear filters
+                        </button>
+                      )}
                     </td>
                   </tr>
                 )}
@@ -779,7 +867,7 @@ export default function CustomerInsightsPage() {
         <div className="flex flex-col gap-3 min-[420px]:flex-row min-[420px]:flex-wrap min-[420px]:items-center">
           <Link
             href="/customers"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-blue-500/40 hover:bg-[#17243A] min-[420px]:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#26364D] bg-[#111C2E] px-4 py-2.5 text-sm font-medium text-[#C5D0DF] transition hover:border-[#D4AF37]/40 hover:bg-[#17243A] min-[420px]:w-auto"
           >
             <svg
               viewBox="0 0 24 24"
@@ -799,7 +887,7 @@ export default function CustomerInsightsPage() {
 
           <Link
             href="/reports"
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#3B82F6] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#2563EB] min-[420px]:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D4AF37] px-4 py-2.5 text-sm font-semibold text-[#0B1220] transition hover:bg-[#E6C45A] min-[420px]:w-auto"
           >
             View reports
             <svg
@@ -906,7 +994,7 @@ function MetricCard({
   };
 
   return (
-    <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition duration-200 hover:border-[#3B82F6]/30 hover:bg-[#142137] sm:p-5">
+    <div className="group relative min-w-0 overflow-hidden rounded-2xl border border-[#26364D] bg-[#111C2E] p-4 transition duration-200 hover:border-[#D4AF37]/25 hover:bg-[#142137] sm:p-5">
       <div
         className={`absolute inset-x-0 top-0 h-[2px] ${accents[accent].line} opacity-70`}
       />
